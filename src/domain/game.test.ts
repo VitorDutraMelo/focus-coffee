@@ -200,7 +200,8 @@ describe('achievements', () => {
   it('unlocks First Coffee, Productive Day and Coffee Lover', () => {
     let s = focusSession(onboarded(), 's1', 25, T0);
     expect(s.achievements.firstCoffee).toBeDefined();
-    expect(s.pendingAchievements).toEqual(['firstCoffee']);
+    // V1.1: a 25-min session also meets the default 25-min daily goal.
+    expect(s.pendingAchievements).toEqual(['firstCoffee', 'goalGetter']);
     s = focusSession(s, 's2', 25, T0 + 30 * MIN);
     s = focusSession(s, 's3', 25, T0 + 60 * MIN);
     expect(s.achievements.productiveDay).toBeDefined();

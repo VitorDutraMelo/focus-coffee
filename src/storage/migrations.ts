@@ -6,9 +6,13 @@
 
 import { createInitialState, sanitizeSettings } from '../domain/game';
 import { STARTER_EQUIPPED, STARTER_OWNED, getItem } from '../domain/catalog';
+import { defaultPet, isValidPet, isValidStyle } from '../domain/customize';
+import { levelFromXp } from '../domain/economy';
+import { stageFor } from '../domain/evolution';
+import { defaultGoals, isValidGoal } from '../domain/goals';
 import type { GameState } from '../domain/types';
 
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 
 export type Migration = (data: Record<string, unknown>) => Record<string, unknown>;
 
@@ -26,6 +30,23 @@ export const MIGRATIONS: Record<number, Migration> = {
     return {
       ...d,
       settings: { theme: 'system', ambient: 'off', ambientVolume: 0.6, ...settings },
+    };
+  },
+  // v2 → v3 (V1.1): goals, missions, collectibles, customisation, café stages.
+  2: (d) => {
+    const profile = obj(d.profile);
+    const sessions = Array.isArray(d.sessions) ? (d.sessions as Obj[]) : [];
+    const done = sessions.filter((x) => x.kind === 'focus' && x.status === 'completed').length;
+    const xp = typeof d.xp === 'number' ? d.xp : 0;
+    return {
+      ...d,
+      profile: { style: null, pet: defaultPet(), ...profile },
+      goals: d.goals ?? defaultGoals(),
+      missions: d.missions ?? {},
+      collectibles: d.collectibles ?? [],
+      // Existing cafés are already at their stage: don't replay celebrations for it.
+      stageSeen: d.stageSeen ?? stageFor(levelFromXp(xp).level, done),
+      pendingCelebrations: [],
     };
   },
 };
@@ -58,10 +79,18 @@ export function normalizeState(raw: Record<string, unknown>): GameState {
   const base = createInitialState();
   const s = { ...base, ...(raw as Partial<GameState>) } as GameState;
   s.profile = { ...base.profile, ...s.profile };
+  if (s.profile.style && !isValidStyle(s.profile.style)) s.profile.style = null;
+  if (!s.profile.pet || !isValidPet(s.profile.pet)) s.profile.pet = defaultPet();
+  const g = { ...base.goals, ...(s.goals ?? {}) };
+  s.goals = isValidGoal(g.daily, g.weekly, g.restDays ?? []) ? { ...g, history: Array.isArray(g.history) ? g.history : [] } : defaultGoals();
+  s.missions = { ...(s.missions ?? {}) };
+  s.collectibles = [...(s.collectibles ?? [])];
+  s.stageSeen = typeof s.stageSeen === 'number' ? s.stageSeen : 1;
+  s.pendingCelebrations = [...(s.pendingCelebrations ?? [])];
   s.settings = sanitizeSettings({ ...base.settings, ...s.settings });
   s.wallet = { ...base.wallet, ...s.wallet };
   const owned = new Set([...STARTER_OWNED, ...(s.cafe?.owned ?? []).filter((id) => getItem(id))]);
-  const equipped = { ...STARTER_EQUIPPED };
+  const equipped: GameState['cafe']['equipped'] = { ...STARTER_EQUIPPED };
   for (const [cat, id] of Object.entries(s.cafe?.equipped ?? {})) {
     const item = getItem(id);
     if (item && item.category === cat && owned.has(id)) equipped[item.category] = id;

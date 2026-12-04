@@ -1,13 +1,21 @@
 // Pure game reducer. Every state change goes through `reduce`, which receives the
 // current time in the action so it is deterministic and easy to test.
 
-import { CATALOG, STARTER_EQUIPPED, STARTER_OWNED, getItem } from './catalog';
+import { CATALOG, STARTER_EQUIPPED, STARTER_OWNED, getItem, isOptionalCategory, lockReason } from './catalog';
 import { evaluateAchievements } from './achievements';
+import { defaultPet, isValidPet, isValidStyle, optionLocked } from './customize';
+import { cafeStage } from './evolution';
+import { defaultGoals, goalCelebrations, isValidGoal } from './goals';
+import { activeMissions, nextCollectible } from './missions';
+import { dayKey } from './stats';
 import { coinsForMinutes, isValidCustomMinutes, levelFromXp, PRESET_MINUTES, BREAK_MINUTES, xpForMinutes } from './economy';
 import { currentStreak } from './stats';
 import { createTimer, isFinished, pauseTimer, resumeTimer } from './timer';
 import type {
+  AvatarStyle,
   CharacterId,
+  OptionalCategory,
+  PetStyle,
   GameState,
   Locale,
   SessionRecord,
@@ -21,7 +29,7 @@ import type {
 export function createInitialState(locale: Locale = 'en-GB', now = Date.now()): GameState {
   return {
     onboarded: false,
-    profile: { name: '', cafeName: '', characterId: 'mia', createdAt: now },
+    profile: { name: '', cafeName: '', characterId: 'mia', createdAt: now, style: null, pet: defaultPet() },
     settings: { locale, sound: true, notifications: false, theme: 'system', ambient: 'off', ambientVolume: 0.6 },
     xp: 0,
     wallet: { balance: 0, totalEarned: 0, totalSpent: 0 },
@@ -34,6 +42,11 @@ export function createInitialState(locale: Locale = 'en-GB', now = Date.now()): 
     bestStreak: 0,
     pendingReward: null,
     pendingAchievements: [],
+    goals: defaultGoals(),
+    missions: {},
+    collectibles: [],
+    stageSeen: 1,
+    pendingCelebrations: [],
   };
 }
 
@@ -61,7 +74,13 @@ export type Action =
   | { type: 'toggleTask'; id: string; now: number }
   | { type: 'deleteTask'; id: string }
   | { type: 'buyItem'; itemId: string; now: number; txId: string }
-  | { type: 'equipItem'; itemId: string };
+  | { type: 'equipItem'; itemId: string }
+  | { type: 'unequipItem'; category: OptionalCategory }
+  | { type: 'setGoals'; daily: number; weekly: number; restDays: number[]; now: number }
+  | { type: 'claimMission'; key: string; now: number }
+  | { type: 'setStyle'; style: AvatarStyle | null; now: number }
+  | { type: 'setPet'; pet: PetStyle; now: number }
+  | { type: 'dismissCelebration' };
 
 export type ActionResult = { state: GameState; error?: GameError };
 
@@ -72,7 +91,12 @@ export type GameError =
   | 'notOwned'
   | 'timerRunning'
   | 'invalidDuration'
-  | 'invalidTask';
+  | 'invalidTask'
+  | 'locked'
+  | 'invalidGoal'
+  | 'missionNotReady'
+  | 'alreadyClaimed'
+  | 'invalidStyle';
 
 function isValidTimer(kind: TimerKind, minutes: number): boolean {
   if (kind === 'shortBreak') return minutes === BREAK_MINUTES.shortBreak;
@@ -111,6 +135,7 @@ function completeTimer(state: GameState, now: number): GameState {
 
   const endedAt = t.startedAt + t.pausedTotalMs + t.minutes * 60_000;
   const isFocus = t.kind === 'focus';
+  const category = t.taskId ? state.tasks.find((x) => x.id === t.taskId)?.category : undefined;
   const coins = isFocus ? coinsForMinutes(t.minutes) : 0;
   const xp = isFocus ? xpForMinutes(t.minutes) : 0;
   const record: SessionRecord = {
@@ -123,6 +148,7 @@ function completeTimer(state: GameState, now: number): GameState {
     taskId: t.taskId,
     coins,
     xp,
+    ...(category ? { category } : {}),
   };
 
   let next: GameState = { ...state, activeTimer: null, sessions: [...state.sessions, record] };
@@ -146,10 +172,19 @@ function completeTimer(state: GameState, now: number): GameState {
         : state.tasks,
       pendingReward: { sessionId: t.id, coins, xp, leveledUpTo: after > before ? after : null },
     };
-    next = { ...next, bestStreak: Math.max(next.bestStreak, currentStreak(next.sessions, now)) };
+    next = { ...next, bestStreak: Math.max(next.bestStreak, currentStreak(next.sessions, now, next.goals.restDays)) };
+    next = { ...next, pendingCelebrations: [...next.pendingCelebrations, ...goalCelebrations(state, next, now)] };
+    next = checkStage(next);
     next = evaluateAchievements(next, now);
   }
   return next;
+}
+
+/** Queues a celebration when the café reaches a new stage (each stage only once). */
+function checkStage(state: GameState): GameState {
+  const stage = cafeStage(state);
+  if (stage <= state.stageSeen) return state;
+  return { ...state, stageSeen: stage, pendingCelebrations: [...state.pendingCelebrations, { type: 'stage', stage }] };
 }
 
 export function reduce(state: GameState, action: Action): ActionResult {
@@ -173,7 +208,11 @@ export function reduce(state: GameState, action: Action): ActionResult {
       const profile = { ...state.profile };
       if (action.name !== undefined && action.name.trim()) profile.name = action.name.trim().slice(0, 30);
       if (action.cafeName !== undefined && action.cafeName.trim()) profile.cafeName = action.cafeName.trim().slice(0, 40);
-      if (action.characterId) profile.characterId = action.characterId;
+      // Picking one of the preset baristas replaces any custom look.
+      if (action.characterId) {
+        profile.characterId = action.characterId;
+        profile.style = null;
+      }
       return { state: { ...state, profile } };
     }
     case 'updateSettings':
@@ -260,6 +299,7 @@ export function reduce(state: GameState, action: Action): ActionResult {
       const item = getItem(action.itemId);
       if (!item) return { state, error: 'unknownItem' };
       if (state.cafe.owned.includes(item.id)) return { state, error: 'alreadyOwned' };
+      if (lockReason(item, { level: levelFromXp(state.xp).level, stage: cafeStage(state), achievements: state.achievements })) return { state, error: 'locked' };
       if (state.wallet.balance < item.price) return { state, error: 'insufficientFunds' };
       const next: GameState = {
         ...state,
@@ -286,6 +326,64 @@ export function reduce(state: GameState, action: Action): ActionResult {
       if (!state.cafe.owned.includes(item.id)) return { state, error: 'notOwned' };
       return { state: { ...state, cafe: { ...state.cafe, equipped: { ...state.cafe.equipped, [item.category]: item.id } } } };
     }
+    case 'unequipItem': {
+      if (!isOptionalCategory(action.category)) return { state };
+      const equipped = { ...state.cafe.equipped };
+      delete equipped[action.category];
+      return { state: { ...state, cafe: { ...state.cafe, equipped } } };
+    }
+
+    case 'setGoals': {
+      const restDays = [...new Set(action.restDays)].sort();
+      if (!isValidGoal(action.daily, action.weekly, restDays)) return { state, error: 'invalidGoal' };
+      const today = dayKey(action.now);
+      // Keep the old goal on record for past days, then apply the new one from today.
+      const history = state.goals.history.length ? [...state.goals.history] : [{ from: '0000-01-01', daily: state.goals.daily, weekly: state.goals.weekly }];
+      const entry = { from: today, daily: action.daily, weekly: action.weekly };
+      const idx = history.findIndex((h) => h.from === today);
+      if (idx >= 0) history[idx] = entry;
+      else history.push(entry);
+      return { state: { ...state, goals: { daily: action.daily, weekly: action.weekly, restDays, history: history.slice(-50) } } };
+    }
+
+    case 'claimMission': {
+      if (state.missions[action.key]) return { state, error: 'alreadyClaimed' };
+      const m = activeMissions(state, action.now).find((x) => x.key === action.key);
+      if (!m || !m.done) return { state, error: 'missionNotReady' };
+      // The transaction refId is the mission key, so a claim can never be paid twice.
+      if (state.transactions.some((tx) => tx.reason === 'mission' && tx.refId === action.key)) return { state, error: 'alreadyClaimed' };
+      const collectible = m.def.period === 'week' ? nextCollectible(state.collectibles) : null;
+      let next: GameState = {
+        ...state,
+        xp: state.xp + m.def.xp,
+        wallet: { ...state.wallet, balance: state.wallet.balance + m.def.coins, totalEarned: state.wallet.totalEarned + m.def.coins },
+        transactions: [...state.transactions, { id: `tx-${action.key}`, type: 'earn', amount: m.def.coins, reason: 'mission', refId: action.key, at: action.now }],
+        missions: { ...state.missions, [action.key]: action.now },
+        collectibles: collectible ? [...state.collectibles, collectible] : state.collectibles,
+      };
+      next = checkStage(next);
+      return { state: evaluateAchievements(next, action.now) };
+    }
+
+    case 'setStyle': {
+      if (action.style && !isValidStyle(action.style)) return { state, error: 'invalidStyle' };
+      if (action.style) {
+        const stage = cafeStage(state);
+        const st = action.style;
+        if (optionLocked('hat', st.hat, stage) || optionLocked('accessory', st.accessory, stage) || optionLocked('hair', st.hair, stage)) return { state, error: 'locked' };
+      }
+      const next = { ...state, profile: { ...state.profile, style: action.style ? { ...action.style } : null } };
+      return { state: evaluateAchievements(next, action.now) };
+    }
+    case 'setPet': {
+      if (!isValidPet(action.pet)) return { state, error: 'invalidStyle' };
+      const stage = cafeStage(state);
+      const p = action.pet;
+      if (optionLocked('bed', p.bed, stage) || optionLocked('petAccessory', p.accessory, stage) || optionLocked('toy', p.toy, stage)) return { state, error: 'locked' };
+      return { state: evaluateAchievements({ ...state, profile: { ...state.profile, pet: { ...action.pet } } }, action.now) };
+    }
+    case 'dismissCelebration':
+      return { state: { ...state, pendingCelebrations: state.pendingCelebrations.slice(1) } };
   }
 }
 

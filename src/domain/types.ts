@@ -9,17 +9,16 @@ export type CharacterId = 'mia' | 'leo' | 'sol' | 'kai';
 export type TaskCategory = 'work' | 'study' | 'personal';
 export type TaskPriority = 'low' | 'medium' | 'high';
 
-export type ShopCategory =
-  | 'tables'
-  | 'chairs'
-  | 'plants'
-  | 'lighting'
-  | 'machines'
-  | 'decor'
-  | 'walls'
-  | 'floors';
+export type CoreCategory = 'tables' | 'chairs' | 'plants' | 'lighting' | 'machines' | 'decor' | 'walls' | 'floors' | 'rugs' | 'shelves';
+/** Categories that may be left empty (nothing equipped). Since schema v3. */
+export type OptionalCategory = 'sofas' | 'frames' | 'accessories';
+export type ShopCategory = CoreCategory | OptionalCategory;
+
+/** One equipped item per core category; optional categories may be empty. */
+export type Equipped = Record<CoreCategory, string> & Partial<Record<OptionalCategory, string>>;
 
 export type TimerKind = 'focus' | 'shortBreak' | 'longBreak';
+export type TimerMode = 'classic' | 'pomodoro' | 'deep' | 'custom';
 
 export type AchievementId =
   | 'firstCoffee'
@@ -29,14 +28,83 @@ export type AchievementId =
   | 'onFire'
   | 'coffeeLover'
   | 'deepFocus'
-  | 'coffeeMaster';
+  | 'coffeeMaster'
+  // V1.1
+  | 'marathon'
+  | 'fiftyHours'
+  | 'goalGetter'
+  | 'goalStreak'
+  | 'weeklyWin'
+  | 'twoWeeks'
+  | 'monthStreak'
+  | 'cozyCorner'
+  | 'coffeeHouse'
+  | 'premiumCafe'
+  | 'dreamCoffee'
+  | 'collector'
+  | 'designer'
+  | 'stylist'
+  | 'catLover'
+  | 'firstMission'
+  | 'missionPro'
+  | 'taskLegend'
+  | 'earlyBird'
+  | 'nightOwl'
+  | 'bigSpender';
+
+export type HairStyle = 'bun' | 'short' | 'curly' | 'fluffy' | 'long' | 'pony';
+export type HatStyle = 'beret' | 'cap' | 'headband' | 'beanie' | 'none' | 'bow' | 'crown';
+export type FaceAccessory = 'none' | 'glasses' | 'roundGlasses' | 'freckles' | 'earrings' | 'headphones';
+export type Expression = 'happy' | 'smile' | 'wink' | 'sleepy';
+
+/** Barista customisation. Colour fields are keys of the palettes in art/Barista. */
+export interface AvatarStyle {
+  skin: string;
+  hair: string;
+  hairStyle: HairStyle;
+  hat: HatStyle;
+  hatColor: string;
+  outfit: string;
+  apron: string;
+  accessory: FaceAccessory;
+  expression: Expression;
+}
+
+export type CatCoat = 'calico' | 'ginger' | 'black' | 'grey' | 'cream' | 'tuxedo';
+export interface PetStyle {
+  coat: CatCoat;
+  bed: 'none' | 'cushion' | 'basket' | 'box';
+  accessory: 'none' | 'bow' | 'bell' | 'scarf';
+  toy: 'none' | 'yarn' | 'mouse' | 'fish';
+}
 
 export interface Profile {
   name: string;
   cafeName: string;
   characterId: CharacterId;
   createdAt: number;
+  /** Custom look; null = the preset look of `characterId`. Since schema v3. */
+  style: AvatarStyle | null;
+  /** Mocha the cat. Since schema v3. */
+  pet: PetStyle;
 }
+
+/** Daily/weekly focus goals. Since schema v3. */
+export interface GoalSettings {
+  /** Minutes per day. */
+  daily: number;
+  /** Minutes per week (Monday–Sunday). */
+  weekly: number;
+  /** Weekdays (0 = Sunday … 6 = Saturday) that are rest days: they never break a streak. */
+  restDays: number[];
+  /** Goal values over time so past days are judged by the goal that applied then. */
+  history: { from: string; daily: number; weekly: number }[];
+}
+
+export type Celebration =
+  | { type: 'dailyGoal'; day: string }
+  | { type: 'weeklyGoal'; week: string }
+  | { type: 'stage'; stage: number };
 
 export type ThemePref = 'system' | 'light' | 'dark';
 
@@ -94,14 +162,18 @@ export interface SessionRecord {
   taskId: string | null;
   coins: number;
   xp: number;
+  /** Category of the linked task when the session ended (kept even if the task is deleted). Since v3. */
+  category?: TaskCategory;
+  /** Timer mode the session ran in. Since v4. */
+  mode?: TimerMode;
 }
 
 export interface Transaction {
   id: string;
   type: 'earn' | 'spend';
   amount: number;
-  /** 'session' for focus rewards, 'purchase' for shop purchases. */
-  reason: 'session' | 'purchase';
+  /** 'session' for focus rewards, 'purchase' for shop purchases, 'mission' for claimed missions. */
+  reason: 'session' | 'purchase' | 'mission';
   /** Session id or item id this transaction belongs to. Used to block duplicates. */
   refId: string;
   at: number;
@@ -115,8 +187,8 @@ export interface Wallet {
 
 export interface Cafe {
   owned: string[];
-  /** Exactly one equipped item per shop category. */
-  equipped: Record<ShopCategory, string>;
+  /** Exactly one equipped item per core category; optional ones may be empty. */
+  equipped: Equipped;
 }
 
 export interface RewardNotice {
@@ -142,4 +214,13 @@ export interface GameState {
   /** UI queues; persisted so a reward earned while the app was closed is still shown. */
   pendingReward: RewardNotice | null;
   pendingAchievements: AchievementId[];
+  /** Since schema v3. */
+  goals: GoalSettings;
+  /** Claimed missions: mission key → claim time. Since schema v3. */
+  missions: Record<string, number>;
+  /** Collectible mugs earned from weekly missions. Since schema v3. */
+  collectibles: string[];
+  /** Highest café stage already celebrated. Since schema v3. */
+  stageSeen: number;
+  pendingCelebrations: Celebration[];
 }

@@ -90,4 +90,15 @@ export function validateState(s: unknown): void {
 
   req(isObj(st.achievements) && Object.values(st.achievements as Obj).every(isNum), 'achievements');
   req(isNonNegInt(st.bestStreak), 'bestStreak');
+
+  // v3 fields (optional so older data still validates; normalizeState fills defaults).
+  if (st.goals !== undefined) {
+    const g = st.goals as Obj;
+    req(isObj(g) && isNum(g.daily) && isNum(g.weekly) && Array.isArray(g.restDays), 'goals');
+    req(g.history === undefined || Array.isArray(g.history), 'goals.history');
+  }
+  req(st.missions === undefined || (isObj(st.missions) && Object.values(st.missions as Obj).every(isNum)), 'missions');
+  req(st.collectibles === undefined || (Array.isArray(st.collectibles) && (st.collectibles as unknown[]).every(isStr)), 'collectibles');
+  req(p.style === undefined || p.style === null || isObj(p.style), 'profile.style');
+  req(p.pet === undefined || isObj(p.pet), 'profile.pet');
 }
