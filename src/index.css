@@ -31,6 +31,7 @@
   --color-night: #1d1a22;
   --color-butter: #fff1c2;
   --color-onyellow: #2d2a26;
+  --color-chart: #257de0;
 
   --font-display: 'Fredoka', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
   --font-sans: 'Nunito', ui-rounded, system-ui, sans-serif;
@@ -60,6 +61,7 @@
   --color-muted: #b9ada1;
   --color-brown: #e9bd92;
   --color-tint: #ffffff;
+  --color-chart: #338ced;
   --color-blue-light: #1d3654;
   --color-purple-light: #352b55;
   --color-green-light: #1f3d29;
