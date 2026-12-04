@@ -47,6 +47,11 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  // Other pages on the site (privacy policy, terms): plain network, never stored as the app shell.
+  const scope = new URL(self.registration.scope).pathname;
+  const isShell = url.pathname === scope || url.pathname === scope + 'index.html';
+  if (req.mode === 'navigate' && !isShell) return;
+
   // App shell: network first (fresh when online), cached index.html when offline.
   if (req.mode === 'navigate') {
     event.respondWith(
