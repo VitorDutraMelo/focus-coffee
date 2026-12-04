@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Coin } from '../art/Brand';
 import { Avatar } from '../art/Barista';
 import { Flame, FocusClock, IconCheck, IconSettings, Star } from '../art/icons';
-import { AchievementBadge } from '../art/illustrations';
+import { AchievementBadge, PaletteArt } from '../art/illustrations';
+import { StageCard } from '../components/StageCard';
+import { Collection } from './Missions';
 import { Card, ProgressBar } from '../components/ui';
 import { ACHIEVEMENTS } from '../domain/achievements';
 import { levelFromXp } from '../domain/economy';
@@ -18,8 +20,8 @@ export function Profile({ section }: { section: string | null }) {
   const achRef = useRef<HTMLElement>(null);
   const minutes = totalFocusMinutes(state.sessions);
   const week = weeklyMinutes(state.sessions, now);
-  const streak = currentStreak(state.sessions, now);
-  const best = Math.max(state.bestStreak, longestStreak(state.sessions));
+  const streak = currentStreak(state.sessions, now, state.goals.restDays);
+  const best = Math.max(state.bestStreak, longestStreak(state.sessions, state.goals.restDays));
   const unlocked = ACHIEVEMENTS.filter((a) => state.achievements[a.id]).length;
 
   useEffect(() => {
@@ -48,7 +50,7 @@ export function Profile({ section }: { section: string | null }) {
       <div className="relative z-10 mx-auto -mt-16 max-w-5xl px-4">
         <Card className="flex flex-col items-center p-5 text-center sm:flex-row sm:text-left">
           <div className="-mt-14 sm:mt-0">
-            <Avatar id={state.profile.characterId} size={104} />
+            <Avatar id={state.profile.characterId} look={state.profile.style} size={104} />
           </div>
           <div className="mt-3 w-full min-w-0 flex-1 sm:ml-5 sm:mt-0">
             <h2 className="truncate font-display text-2xl font-bold">{state.profile.name}</h2>
@@ -60,8 +62,19 @@ export function Profile({ section }: { section: string | null }) {
               <ProgressBar value={lvl.progress} className="flex-1" />
               <span className="shrink-0 text-xs text-muted tabular">{t('home.xp', { cur: lvl.current, max: lvl.needed })}</span>
             </div>
+            <button type="button" onClick={() => navigate('customize')} className="mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-cream px-4 font-display text-sm font-semibold">
+              <PaletteArt size={22} />
+              {t('customize.open')}
+            </button>
           </div>
         </Card>
+
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <StageCard />
+          <Card className="p-5">
+            <Collection className="" />
+          </Card>
+        </div>
 
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
@@ -86,7 +99,7 @@ export function Profile({ section }: { section: string | null }) {
               const at = state.achievements[a.id];
               const progress = Math.min(a.target, a.progress(state, now));
               return (
-                <li key={a.id} className={`flex flex-col items-center rounded-3xl p-4 text-center shadow-soft ${at ? 'bg-surface' : 'bg-white/60'}`}>
+                <li key={a.id} className={`flex flex-col items-center rounded-3xl p-4 text-center shadow-soft ${at ? 'bg-surface' : 'bg-surface/60'}`}>
                   <AchievementBadge id={a.id} unlocked={!!at} size={72} />
                   <span className="mt-2 font-display font-semibold leading-tight">{t(`achievements.${a.id}.name`)}</span>
                   <span className="mt-1 text-xs leading-snug text-muted">{t(`achievements.${a.id}.desc`)}</span>
@@ -96,7 +109,7 @@ export function Profile({ section }: { section: string | null }) {
                     <div className="mt-2 w-full">
                       <ProgressBar value={progress / a.target} color="bg-yellow" />
                       <span className="mt-1 block text-[11px] text-muted tabular">
-                        {a.id === 'deepFocus' ? `${Math.floor(progress / 60)} / ${a.target / 60} h` : `${progress} / ${a.target}`}
+                        {a.id === 'deepFocus' || a.id === 'fiftyHours' ? `${Math.floor(progress / 60)} / ${a.target / 60} h` : `${formatNumber(progress)} / ${formatNumber(a.target)}`}
                       </span>
                     </div>
                   )}

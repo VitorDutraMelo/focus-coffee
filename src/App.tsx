@@ -12,7 +12,11 @@ import { navigate, useLocation } from './lib/router';
 import { unlockAudio } from './lib/sound';
 import { useApplyTheme } from './lib/theme';
 import { useAmbientPreference } from './components/AmbientPanel';
+import { Customize } from './screens/Customize';
 import { Focus, RewardModal } from './screens/Focus';
+import { Goals } from './screens/Goals';
+import { Missions } from './screens/Missions';
+import { CelebrationModal, Confetti } from './components/Celebration';
 import { Home } from './screens/Home';
 import { Onboarding } from './screens/Onboarding';
 import { Profile } from './screens/Profile';
@@ -68,6 +72,9 @@ function Shell() {
             {route === 'shop' && <Shop />}
             {route === 'profile' && <Profile section={params.get('section')} />}
             {route === 'settings' && <Settings />}
+            {route === 'goals' && <Goals />}
+            {route === 'missions' && <Missions />}
+            {route === 'customize' && <Customize />}
           </motion.div>
         </AnimatePresence>
       </main>
@@ -81,6 +88,7 @@ function Shell() {
         }}
       />
       <AchievementPopup />
+      <CelebrationModal />
     </div>
   );
 }
@@ -92,7 +100,8 @@ function AchievementPopup() {
   return (
     <Modal open={!!id} onClose={() => act({ type: 'dismissAchievement' })}>
       {id && (
-        <div className="text-center">
+        <div className="relative text-center">
+          <Confetti />
           <p className="font-display text-lg font-semibold text-purple">{t('achievements.unlockedToast')}</p>
           <motion.div initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 220, damping: 12 }} className="mx-auto my-4 w-fit">
             <AchievementBadge id={id} unlocked size={128} />

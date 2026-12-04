@@ -9,8 +9,12 @@ import { AppIcon } from '../art/Brand';
 import { Avatar } from '../art/Barista';
 import { CafeScene } from '../art/CafeScene';
 import { Flame, IconPlay, IconSettings, Star } from '../art/icons';
-import { CategoryDot, ShopBag, TaskBoxArt } from '../art/illustrations';
-import { Button, Card, CoinPill, ProgressBar } from '../components/ui';
+import { CategoryDot, MissionArt, ShopBag, TargetArt, TaskBoxArt } from '../art/illustrations';
+import { goalOn, minutesInWeek } from '../domain/goals';
+import { activeMissions } from '../domain/missions';
+import { dayKey } from '../domain/stats';
+import { sceneProps } from '../lib/scene';
+import { Button, Card, CoinPill, ProgressBar, ProgressRing } from '../components/ui';
 import { levelFromXp } from '../domain/economy';
 import { currentStreak, sessionsOnDay, weeklyMinutes } from '../domain/stats';
 import { formatClock, remainingMs } from '../domain/timer';
@@ -22,7 +26,12 @@ export function Home() {
   const { state, now } = useGame();
   const { t } = useI18n();
   const lvl = levelFromXp(state.xp);
-  const streak = currentStreak(state.sessions, now);
+  const streak = currentStreak(state.sessions, now, state.goals.restDays);
+  const goal = goalOn(state.goals, dayKey(now));
+  const weekMin = minutesInWeek(state.sessions, now);
+  const missions = activeMissions(state, now);
+  const claimable = missions.filter((m) => m.done && !m.claimed).length;
+  const openMissions = missions.filter((m) => !m.claimed);
   const todayMinutes = weeklyMinutes(state.sessions, now).at(-1)?.minutes ?? 0;
   const pending = state.tasks.filter((x) => !x.done);
   const nextTask = [...pending].sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'))[0];
@@ -54,7 +63,7 @@ export function Home() {
 
           <div className="mt-3 flex items-center gap-3">
             <button type="button" onClick={() => navigate('profile')} aria-label={t('nav.profile')}>
-              <Avatar id={state.profile.characterId} size={64} />
+              <Avatar id={state.profile.characterId} look={state.profile.style} size={64} />
             </button>
             <div className="min-w-0 flex-1 rounded-full bg-surface px-4 py-2 shadow-soft">
               <div className="flex items-baseline justify-between gap-2">
@@ -82,8 +91,7 @@ export function Home() {
         <div>
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="overflow-hidden rounded-[32px] border-4 border-surface bg-surface shadow-card">
             <CafeScene
-              equipped={state.cafe.equipped}
-              characterId={state.profile.characterId}
+              {...sceneProps(state)}
               className="block w-full"
               title={state.profile.cafeName}
               phase={phase}
@@ -109,7 +117,18 @@ export function Home() {
             )}
           </div>
 
-          <div className="mt-5 grid grid-cols-4 gap-2.5 sm:gap-3">
+          <div className="mt-5 grid grid-cols-3 gap-2.5 sm:grid-cols-6 sm:gap-3">
+            <Shortcut label={t('goals.open')} onClick={() => navigate('goals')} icon={<TargetArt size={34} />} />
+            <Shortcut
+              label={t('missions.open')}
+              onClick={() => navigate('missions')}
+              icon={
+                <span className="relative">
+                  <MissionArt size={34} />
+                  {claimable > 0 && <span className="absolute -right-2 -top-1 grid min-w-5 place-items-center rounded-full bg-coral px-1 text-[11px] font-bold text-white ring-2 ring-surface">{claimable}</span>}
+                </span>
+              }
+            />
             <Shortcut label={t('nav.tasks')} onClick={() => navigate('tasks')} icon={<TaskBoxArt size={34} />} />
             <Shortcut label={t('nav.shop')} onClick={() => navigate('shop')} icon={<ShopBag size={34} />} />
             <Shortcut label={t('home.achievements')} onClick={() => navigate('profile', { section: 'achievements' })} icon={<Star size={34} />} />
@@ -132,12 +151,43 @@ export function Home() {
 
         {/* Side column (below on phones) */}
         <div className="grid content-start gap-4">
+          <Card className="p-0">
+            <button type="button" onClick={() => navigate('goals')} className="flex w-full items-center gap-4 p-5 text-left">
+              <ProgressRing value={todayMinutes / goal.daily} size={92} stroke={10} color={todayMinutes >= goal.daily ? '#4FA85A' : '#1A8CFF'}>
+                <span className="font-display text-xl font-bold tabular">{Math.min(999, Math.round((todayMinutes / goal.daily) * 100))}%</span>
+              </ProgressRing>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-display text-lg font-semibold text-muted">{t('home.today')}</h2>
+                <p className="font-display text-lg font-semibold tabular">{t('goals.ofGoal', { cur: todayMinutes, goal: goal.daily })}</p>
+                <p className="text-sm text-muted">
+                  {t('profile.sessions')}: {sessionsOnDay(state.sessions, now)}
+                </p>
+                <div className="mt-2 flex items-center gap-2 text-xs text-muted">
+                  <span className="shrink-0">{t('goals.thisWeek')}</span>
+                  <ProgressBar value={weekMin / goal.weekly} color="bg-purple" className="flex-1" />
+                </div>
+              </div>
+            </button>
+          </Card>
           <Card className="p-5">
-            <h2 className="font-display text-lg font-semibold text-muted">{t('home.today')}</h2>
-            <div className="mt-2 grid grid-cols-2 gap-3">
-              <Stat value={String(sessionsOnDay(state.sessions, now))} label={t('profile.sessions')} />
-              <Stat value={`${todayMinutes}`} label={t('common.min')} />
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-lg font-semibold text-muted">{t('missions.title')}</h2>
+              <button type="button" className="text-sm font-medium text-blue" onClick={() => navigate('missions')}>
+                {t('shop.seeAll')} →
+              </button>
             </div>
+            <ul className="mt-2 grid gap-2">
+              {openMissions.slice(0, 2).map((m) => (
+                <li key={m.key} className="rounded-2xl bg-cream p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate font-display">{t(`missions.names.${m.def.id}`)}</span>
+                    {m.done && <span className="shrink-0 rounded-full bg-yellow px-2 py-0.5 text-xs font-bold text-onyellow">{t('missions.claim')}</span>}
+                  </div>
+                  <ProgressBar value={m.progress / m.def.target} color={m.done ? 'bg-green-dark' : 'bg-purple'} className="mt-2" />
+                </li>
+              ))}
+              {openMissions.length === 0 && <li className="text-sm text-muted">{t('missions.claimed')}</li>}
+            </ul>
           </Card>
           <Card className="p-5">
             <h2 className="font-display text-lg font-semibold text-muted">{t('home.nextTask')}</h2>
@@ -174,14 +224,5 @@ function Shortcut({ label, icon, onClick }: { label: string; icon: React.ReactNo
       {icon}
       <span className="w-full truncate text-center text-[13px] sm:text-sm">{label}</span>
     </button>
-  );
-}
-
-function Stat({ value, label }: { value: string; label: string }) {
-  return (
-    <div className="rounded-2xl bg-cream p-3 text-center">
-      <div className="font-display text-3xl font-bold text-brown tabular">{value}</div>
-      <div className="text-sm text-muted">{label}</div>
-    </div>
   );
 }

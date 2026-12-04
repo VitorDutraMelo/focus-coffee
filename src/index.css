@@ -180,7 +180,8 @@ button:disabled {
 @keyframes burst-star { 0% { transform: scale(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.3) translateY(-6px); opacity: 0; } }
 @keyframes mote { 0% { transform: translate(0, 0); opacity: 0; } 25% { opacity: 0.8; } 100% { transform: translate(14px, -34px); opacity: 0; } }
 @keyframes glow-soft { 0%, 100% { opacity: 0.5; } 50% { opacity: 0.62; } }
-@keyframes celebrate { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(120px) rotate(320deg); opacity: 0; } }
+@keyframes confetti-fall { 0% { transform: translateY(-20px) rotate(0); opacity: 1; } 100% { transform: translateY(260px) rotate(540deg); opacity: 0; } }
+@keyframes celebrate { 0% { transform: scale(0.85); } 50% { transform: scale(1.06); } 100% { transform: scale(1); } }
 
 .blink { transform-box: fill-box; transform-origin: center; animation: blink 5.2s ease-in-out infinite; }
 .sip { animation: sip 12s ease-in-out infinite; }
@@ -191,6 +192,9 @@ button:disabled {
 .burst-star { transform-box: fill-box; transform-origin: center; animation: burst-star 1s ease-out both; }
 .mote { animation: mote 7s ease-in-out infinite; }
 .glow-soft { animation: glow-soft 4s ease-in-out infinite; }
+.celebrate { animation: celebrate 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+.confetti-piece { position: absolute; top: 0; width: 8px; height: 12px; border-radius: 2px; opacity: 0; animation: confetti-fall 1.8s ease-in forwards; }
+@media (prefers-reduced-motion: reduce) { .confetti-piece { display: none; } }
 
 /* Pressed feedback for any tappable card-like element. */
 .pressable { transition: transform 0.12s ease, box-shadow 0.12s ease; }

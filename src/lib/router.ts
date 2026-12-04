@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 
 // Tiny hash router: works on any static host (GitHub Pages / Cloudflare Pages) and offline.
-export type Route = 'home' | 'tasks' | 'focus' | 'shop' | 'profile' | 'settings';
-const ROUTES: Route[] = ['home', 'tasks', 'focus', 'shop', 'profile', 'settings'];
+export type Route = 'home' | 'tasks' | 'focus' | 'shop' | 'profile' | 'settings' | 'goals' | 'missions' | 'customize';
+const ROUTES: Route[] = ['home', 'tasks', 'focus', 'shop', 'profile', 'settings', 'goals', 'missions', 'customize'];
 
 export interface Location {
   route: Route;

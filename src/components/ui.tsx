@@ -283,3 +283,37 @@ export function CoinAmount({ n, size = 18, className = '' }: { n: number; size?:
     </span>
   );
 }
+
+/** Title row for secondary screens, with a back button. */
+export function PageHeader({ title, icon, onBack, backLabel, right }: { title: string; icon?: ReactNode; onBack: () => void; backLabel: string; right?: ReactNode }) {
+  return (
+    <header className="flex items-center gap-2 pt-5">
+      <button type="button" onClick={onBack} aria-label={backLabel} className="grid size-11 shrink-0 place-items-center rounded-full bg-surface shadow-soft">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M15 5l-7 7 7 7" />
+        </svg>
+      </button>
+      <h1 className="flex min-w-0 flex-1 items-center gap-2 font-display text-3xl font-bold">
+        {icon}
+        <span className="truncate">{title}</span>
+      </h1>
+      {right}
+    </header>
+  );
+}
+
+/** Circular progress (0–1). */
+export function ProgressRing({ value, size = 120, stroke = 12, color = '#4FB548', track = 'rgb(127 127 127 / 0.15)', children }: { value: number; size?: number; stroke?: number; color?: string; track?: string; children?: ReactNode }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const v = Math.max(0, Math.min(1, value));
+  return (
+    <div className="relative grid place-items-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={r} stroke={track} strokeWidth={stroke} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v)} style={{ transition: 'stroke-dashoffset 0.8s ease' }} />
+      </svg>
+      <div className="absolute inset-0 grid place-items-center text-center">{children}</div>
+    </div>
+  );
+}

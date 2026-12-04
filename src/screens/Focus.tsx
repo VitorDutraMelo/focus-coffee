@@ -201,7 +201,7 @@ export function Focus({ taskParam }: { taskParam: string | null }) {
           <h2 className="mb-3 font-display text-xl font-semibold">{t('focus.history')}</h2>
           {history.length === 0 ? (
             <Card className="flex flex-col items-center p-6 text-center text-muted">
-              <SleepingCat width={130} />
+              <SleepingCat width={130} pet={state.profile.pet} />
               <p className="mt-2">{t('focus.noHistory')}</p>
             </Card>
           ) : (
