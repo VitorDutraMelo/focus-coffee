@@ -12,12 +12,13 @@ import type { ShopCategory } from '../domain/types';
 import { useI18n } from '../i18n';
 import { newId } from '../lib/id';
 import { navigate } from '../lib/router';
+import { dayPhaseAt } from '../lib/dayPhase';
 import { useGame } from '../store/GameProvider';
 
 type Tab = 'featured' | ShopCategory;
 
 export function Shop() {
-  const { state, act } = useGame();
+  const { state, act, now } = useGame();
   const { t, formatNumber } = useI18n();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>('featured');
@@ -72,8 +73,8 @@ export function Shop() {
 
         <div className="mt-3 grid gap-5 lg:grid-cols-[1.25fr_1fr]">
           <div className="lg:sticky lg:top-5 lg:self-start">
-            <div className="relative overflow-hidden rounded-[32px] border-4 border-white bg-white shadow-card">
-              <CafeScene equipped={state.cafe.equipped} characterId={state.profile.characterId} preview={preview} className="block w-full" title={state.profile.cafeName} />
+            <div className="relative overflow-hidden rounded-[32px] border-4 border-surface bg-surface shadow-card">
+              <CafeScene equipped={state.cafe.equipped} characterId={state.profile.characterId} preview={preview} className="block w-full" title={state.profile.cafeName} phase={dayPhaseAt(now)} />
               {preview && !state.cafe.owned.includes(preview) && (
                 <span className="absolute left-3 top-3 rounded-full bg-purple px-3 py-1 font-display text-sm font-semibold text-white shadow-soft">{t('shop.preview')}</span>
               )}
@@ -104,7 +105,7 @@ export function Shop() {
                       onClick={() => onItem(item)}
                       onMouseEnter={() => setPreview(item.id)}
                       onMouseLeave={() => setPreview(null)}
-                      className={`flex h-full w-full flex-col items-center rounded-3xl bg-white p-3 text-center shadow-soft transition active:scale-95 ${equipped ? 'ring-4 ring-blue' : ''}`}
+                      className={`flex h-full w-full flex-col items-center rounded-3xl bg-surface p-3 text-center shadow-soft transition active:scale-95 ${equipped ? 'ring-4 ring-blue' : ''}`}
                     >
                       <div className="grid h-24 w-full place-items-center rounded-2xl bg-gradient-to-b from-cream to-cream-dark">
                         <ItemArt id={item.id} size={80} />
@@ -119,7 +120,7 @@ export function Shop() {
                         ) : owned ? (
                           <span className="inline-flex h-8 items-center rounded-full bg-green-light px-3 font-display text-sm font-semibold text-green-dark">{t('shop.equip')}</span>
                         ) : (
-                          <span className={`inline-flex h-8 items-center gap-1 rounded-full px-3 font-display text-sm font-bold ${affordable ? 'bg-yellow/30' : 'bg-black/5 text-muted'}`}>
+                          <span className={`inline-flex h-8 items-center gap-1 rounded-full px-3 font-display text-sm font-bold ${affordable ? 'bg-yellow/30' : 'bg-tint/5 text-muted'}`}>
                             <Coin size={18} />
                             {formatNumber(item.price)}
                           </span>

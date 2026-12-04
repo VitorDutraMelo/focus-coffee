@@ -80,8 +80,9 @@ export function CatInCup({ awake = false, ...rest }: SVGProps<SVGSVGElement> & {
   );
 }
 
-/** Mocha curled up asleep. Drawn in a 120×70 box (used inside the café scene too). */
-export function SleepingCatShapes() {
+/** Mocha curled up asleep. Drawn in a 120×70 box (used inside the café scene too).
+ *  With `lively`, Mocha occasionally lifts her head, looks around and dozes off again. */
+export function SleepingCatShapes({ lively = false }: { lively?: boolean }) {
   return (
     <g>
       <ellipse cx="60" cy="62" rx="54" ry="7" fill="#000" opacity="0.12" />
@@ -89,7 +90,7 @@ export function SleepingCatShapes() {
       <ellipse cx="62" cy="44" rx="42" ry="20" fill={WHITE} />
       <path d="M40 30c10-8 30-10 44-2-8 6-28 8-44 2z" fill={ORANGE} />
       <path d="M82 34c8 0 16 6 18 14-8-2-14-6-18-14z" fill={BROWN} />
-      <g className="breathe">
+      <g className={lively ? 'breathe cat-sleep' : 'breathe'}>
         <path d="M18 34l-2-14 12 8z" fill={BROWN} />
         <path d="M40 30l4-13 6 12z" fill={ORANGE} />
         <ellipse cx="32" cy="42" rx="20" ry="16" fill={WHITE} />
@@ -98,6 +99,21 @@ export function SleepingCatShapes() {
         <path d="M33 48l2 2 2-2z" fill="#E98A8A" />
         <ellipse cx="20" cy="50" rx="4" ry="2.4" fill="#FFB3B3" opacity="0.8" />
       </g>
+      {lively && (
+        <g className="cat-awake">
+          <path d="M16 26l-3-16 13 9z" fill={BROWN} />
+          <path d="M40 22l5-14 6 13z" fill={ORANGE} />
+          <ellipse cx="31" cy="34" rx="20" ry="16" fill={WHITE} />
+          <path d="M13 30c2-10 10-14 18-14-2 6-2 10 0 14-8-2-14-2-18 0z" fill={BROWN} />
+          <ellipse cx="25" cy="34" rx="2.6" ry="3.4" fill={INK} />
+          <ellipse cx="39" cy="34" rx="2.6" ry="3.4" fill={INK} />
+          <circle cx="26" cy="33" r="0.9" fill="#fff" />
+          <circle cx="40" cy="33" r="0.9" fill="#fff" />
+          <path d="M31 39l2 2 2-2z" fill="#E98A8A" />
+          <path d="M33 41q-2 3-4 1M33 41q2 3 4 1" stroke={INK} strokeWidth="1.2" fill="none" strokeLinecap="round" />
+          <ellipse cx="18" cy="41" rx="4" ry="2.4" fill="#FFB3B3" opacity="0.8" />
+        </g>
+      )}
       <ellipse cx="50" cy="58" rx="10" ry="5" fill={WHITE} />
     </g>
   );

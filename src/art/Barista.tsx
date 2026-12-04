@@ -21,7 +21,7 @@ export const LOOKS: Record<CharacterId, Look> = {
   kai: { skin: '#F7CFAE', skinShade: '#E8B691', hair: '#D9773A', hairShade: '#B65E28', hat: '#8ED081', hatShade: '#6CB35F', shirt: '#FFFFFF', apron: '#7A5AF8', style: 'beanie' },
 };
 
-function Head({ l }: { l: Look }) {
+function Head({ l, animated = false }: { l: Look; animated?: boolean }) {
   return (
     <g>
       {/* back hair */}
@@ -80,7 +80,7 @@ function Head({ l }: { l: Look }) {
         </g>
       )}
       {/* face details: closed happy eyes, blush, smile */}
-      <g fill="none" stroke="#2D2A26" strokeWidth="3" strokeLinecap="round">
+      <g fill="none" stroke="#2D2A26" strokeWidth="3" strokeLinecap="round" className={animated ? 'blink' : undefined}>
         <path d="M34 50q5-6 10 0" />
         <path d="M56 50q5-6 10 0" />
       </g>
@@ -92,8 +92,26 @@ function Head({ l }: { l: Look }) {
   );
 }
 
-export function CharacterShapes({ id }: { id: CharacterId }) {
+/** Laptop + typing hands, shown while a focus session is running. */
+function Laptop({ l }: { l: Look }) {
+  return (
+    <g>
+      <path d="M30 98h40l-4 22H34z" fill="#C9D3E0" />
+      <path d="M33 101h34l-3 16H36z" fill="#2D3B55" />
+      <path d="M38 104h14M38 108h20M38 112h10" stroke="#8ED0FF" strokeWidth="1.6" strokeLinecap="round" className="twinkle" />
+      <circle cx="50" cy="109" r="2" fill="#FFC83D" opacity="0.6" />
+      <rect x="24" y="119" width="52" height="5" rx="2.5" fill="#AEB9C8" />
+      <g className="typing">
+        <circle cx="38" cy="120" r="5" fill={l.skin} />
+        <circle cx="62" cy="120" r="5" fill={l.skin} />
+      </g>
+    </g>
+  );
+}
+
+export function CharacterShapes({ id, mode = 'still' }: { id: CharacterId; mode?: 'still' | 'idle' | 'working' }) {
   const l = LOOKS[id];
+  const animated = mode !== 'still';
   return (
     <g>
       <ellipse cx="50" cy="146" rx="30" ry="5" fill="#000" opacity="0.14" />
@@ -111,7 +129,16 @@ export function CharacterShapes({ id }: { id: CharacterId }) {
       <path d="M72 96c6 8 4 18-8 20" stroke="#D9C4AC" strokeWidth="13" strokeLinecap="round" fill="none" />
       <path d="M28 96c-6 8-4 18 8 20" stroke={l.shirt} strokeWidth="9" strokeLinecap="round" fill="none" />
       <path d="M72 96c6 8 4 18-8 20" stroke={l.shirt} strokeWidth="9" strokeLinecap="round" fill="none" />
-      <g>
+      {mode === 'working' ? (
+        <Laptop l={l} />
+      ) : (
+      <g className={mode === 'idle' ? 'sip' : undefined}>
+        {mode === 'idle' && (
+          <g fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" opacity="0.85">
+            <path d="M46 98c-3-3 3-5 0-8" className="steam" />
+            <path d="M54 98c-3-3 3-5 0-8" className="steam steam-b" />
+          </g>
+        )}
         <path d="M38 104h24v8c0 8-5 12-12 12s-12-4-12-12z" fill="#fff" stroke="#D9C4AC" strokeWidth="1.5" />
         <path d="M62 107c6 0 7 7 0 8" stroke="#fff" strokeWidth="3" fill="none" />
         <ellipse cx="50" cy="104" rx="12" ry="3.5" fill="#8A5A3B" />
@@ -119,7 +146,8 @@ export function CharacterShapes({ id }: { id: CharacterId }) {
         <circle cx="38" cy="114" r="5.5" fill={l.skin} />
         <circle cx="62" cy="114" r="5.5" fill={l.skin} />
       </g>
-      <Head l={l} />
+      )}
+      <Head l={l} animated={animated} />
     </g>
   );
 }
@@ -136,7 +164,7 @@ export function Barista({ id, ...rest }: SVGProps<SVGSVGElement> & { id: Charact
 export function Avatar({ id, size = 48, ring = true }: { id: CharacterId; size?: number; ring?: boolean }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-end justify-center overflow-hidden rounded-full bg-gradient-to-b from-[#FFF4E6] to-[#FFE3B8] ${ring ? 'ring-4 ring-white shadow-soft' : ''}`}
+      className={`inline-flex shrink-0 items-end justify-center overflow-hidden rounded-full bg-gradient-to-b from-[#FFF4E6] to-[#FFE3B8] ${ring ? 'ring-4 ring-surface shadow-soft' : ''}`}
       style={{ width: size, height: size }}
     >
       <svg viewBox="8 -2 84 84" width={size} height={size} aria-hidden="true">
