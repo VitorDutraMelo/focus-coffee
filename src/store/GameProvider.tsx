@@ -17,7 +17,7 @@ interface GameContextValue {
   state: GameState;
   now: number;
   act: (action: UiAction) => GameError | undefined;
-  replaceState: (next: GameState, reason: 'pre-import' | 'pre-reset') => Promise<void>;
+  replaceState: (next: GameState, reason: 'pre-import' | 'pre-reset' | 'pre-restore') => Promise<void>;
   banner: Banner;
   dismissBanner: () => void;
   finishedBreak: TimerKind | null;
@@ -109,7 +109,7 @@ export function GameProvider({ children, fallback }: { children: ReactNode; fall
   );
 
   const replaceState = useCallback(
-    async (next: GameState, reason: 'pre-import' | 'pre-reset') => {
+    async (next: GameState, reason: 'pre-import' | 'pre-reset' | 'pre-restore') => {
       if (persistentRef.current) {
         await savingRef.current;
         await snapshot(reason);

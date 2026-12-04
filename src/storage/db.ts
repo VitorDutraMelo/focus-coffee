@@ -21,7 +21,10 @@ const DB_VERSION = 1;
 const STORE = 'kv';
 const STATE_KEY = 'state';
 
-export type SnapshotReason = 'pre-import' | 'pre-reset' | 'pre-migration' | 'corrupt';
+export type SnapshotReason = 'pre-import' | 'pre-reset' | 'pre-migration' | 'pre-restore' | 'corrupt' | 'manual';
+
+/** Safety copies kept per reason (older ones are pruned; corrupt records are never pruned). */
+export const SNAPSHOTS_PER_REASON = 5;
 
 export interface Envelope {
   schemaVersion: number;
@@ -130,6 +133,7 @@ export async function snapshot(reason: SnapshotReason, now = Date.now()): Promis
     const db = await getDb();
     const env = await db.get(STORE, STATE_KEY);
     if (env) await db.put(STORE, env, `snapshot:${reason}:${now}`);
+    await pruneSnapshots();
   } catch (e) {
     throw wrap(e);
   }
@@ -139,6 +143,81 @@ export async function listSnapshots(): Promise<string[]> {
   const db = await getDb();
   const keys = (await db.getAllKeys(STORE)) as string[];
   return keys.filter((k) => k.startsWith('snapshot:'));
+}
+
+export interface SnapshotInfo {
+  key: string;
+  reason: string;
+  at: number;
+  schemaVersion: number;
+  coins: number;
+  sessions: number;
+  readable: boolean;
+}
+
+function parseKey(key: string): { reason: string; at: number } {
+  const [, reason = '', tail = ''] = key.split(':');
+  const at = Number(tail);
+  return { reason, at: Number.isFinite(at) ? at : 0 };
+}
+
+/** Removes the oldest snapshots beyond SNAPSHOTS_PER_REASON for each reason. */
+export async function pruneSnapshots(): Promise<number> {
+  const db = await getDb();
+  const groups = new Map<string, { key: string; at: number }[]>();
+  for (const key of await listSnapshots()) {
+    const { reason, at } = parseKey(key);
+    if (reason === 'corrupt' || reason === 'pre-migration') continue;
+    groups.set(reason, [...(groups.get(reason) ?? []), { key, at }]);
+  }
+  let removed = 0;
+  for (const list of groups.values()) {
+    list.sort((a, b) => b.at - a.at);
+    for (const old of list.slice(SNAPSHOTS_PER_REASON)) {
+      await db.delete(STORE, old.key);
+      removed++;
+    }
+  }
+  return removed;
+}
+
+/** Safety copies, newest first, with enough detail to choose one. */
+export async function listSnapshotInfo(): Promise<SnapshotInfo[]> {
+  const db = await getDb();
+  const out: SnapshotInfo[] = [];
+  for (const key of await listSnapshots()) {
+    const env = (await db.get(STORE, key)) as Envelope | undefined;
+    const { reason, at } = parseKey(key);
+    const st = env?.state as Partial<GameState> | undefined;
+    out.push({
+      key,
+      reason,
+      at: at || env?.savedAt || 0,
+      schemaVersion: env?.schemaVersion ?? 0,
+      coins: st?.wallet?.balance ?? 0,
+      sessions: Array.isArray(st?.sessions) ? st.sessions.length : 0,
+      readable: !!readEnvelope(env),
+    });
+  }
+  return out.sort((a, b) => b.at - a.at);
+}
+
+function readEnvelope(env: Envelope | undefined): GameState | null {
+  if (!env || typeof env.schemaVersion !== 'number') return null;
+  try {
+    const raw = migrate(env.state as unknown, env.schemaVersion);
+    validateState(raw);
+    return normalizeState(raw);
+  } catch {
+    return null;
+  }
+}
+
+/** Reads a snapshot as a validated, migrated state (null if it can't be used). */
+export async function readSnapshot(key: string): Promise<GameState | null> {
+  if (!key.startsWith('snapshot:')) return null;
+  const db = await getDb();
+  return readEnvelope((await db.get(STORE, key)) as Envelope | undefined);
 }
 
 /** Asks the browser not to evict our data under storage pressure (best effort). */

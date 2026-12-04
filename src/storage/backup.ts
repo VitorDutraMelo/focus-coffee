@@ -1,26 +1,60 @@
 import type { GameState } from '../domain/types';
 import { CURRENT_SCHEMA_VERSION, migrate, normalizeState } from './migrations';
 import { validateState } from './validate';
+import { APP_VERSION } from '../lib/version';
 
 export const BACKUP_APP_ID = 'focus-coffee';
-export const BACKUP_FORMAT = 1;
+/** 1 = V1.0; 2 = V1.1 (adds appVersion and a summary used to preview the file before importing). */
+export const BACKUP_FORMAT = 2;
 
 export interface BackupFile {
   app: typeof BACKUP_APP_ID;
   format: number;
   schemaVersion: number;
   exportedAt: string;
+  appVersion?: string;
+  summary?: BackupSummary;
   state: GameState;
+}
+
+export interface BackupSummary {
+  coins: number;
+  xp: number;
+  sessions: number;
+  tasks: number;
+  items: number;
+  cafeName: string;
+}
+
+export function summarize(s: GameState): BackupSummary {
+  return {
+    coins: s.wallet.balance,
+    xp: s.xp,
+    sessions: s.sessions.filter((x) => x.kind === 'focus' && x.status === 'completed').length,
+    tasks: s.tasks.length,
+    items: s.cafe.owned.length,
+    cafeName: s.profile.cafeName,
+  };
+}
+
+export interface ParsedBackup {
+  state: GameState;
+  schemaVersion: number;
+  exportedAt: string | null;
+  appVersion: string | null;
+  summary: BackupSummary;
 }
 
 export function createBackup(state: GameState, now = Date.now()): BackupFile {
   // UI queues are transient; don't carry them into another device/install.
-  const clean: GameState = { ...state, pendingReward: null, pendingAchievements: [] };
+  const clean: GameState = { ...state, pendingReward: null, pendingAchievements: [], pendingCelebrations: [] };
   return {
     app: BACKUP_APP_ID,
     format: BACKUP_FORMAT,
     schemaVersion: CURRENT_SCHEMA_VERSION,
     exportedAt: new Date(now).toISOString(),
+    appVersion: APP_VERSION,
+    summary: summarize(clean),
     state: clean,
   };
 }
@@ -47,6 +81,11 @@ const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
 
 /** Parses and validates a backup file. Never touches storage. */
 export function parseBackup(text: string): GameState {
+  return inspectBackup(text).state;
+}
+
+/** Like parseBackup, plus the file's metadata for a preview before importing. */
+export function inspectBackup(text: string): ParsedBackup {
   if (text.length > MAX_BACKUP_BYTES) throw new ImportError('tooLarge');
   let raw: unknown;
   try {
@@ -65,6 +104,12 @@ export function parseBackup(text: string): GameState {
   } catch (e) {
     throw new ImportError('invalidData', (e as Error).message);
   }
-  const state = normalizeState(migrated);
-  return { ...state, pendingReward: null, pendingAchievements: [] };
+  const state: GameState = { ...normalizeState(migrated), pendingReward: null, pendingAchievements: [], pendingCelebrations: [] };
+  return {
+    state,
+    schemaVersion: b.schemaVersion,
+    exportedAt: typeof b.exportedAt === 'string' ? b.exportedAt : null,
+    appVersion: typeof b.appVersion === 'string' ? b.appVersion : null,
+    summary: summarize(state),
+  };
 }

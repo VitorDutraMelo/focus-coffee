@@ -6,7 +6,7 @@ import { FocusClock, IconBack, IconChart, IconPause, IconPlay, IconSound, IconSt
 import { AmbientPanel } from '../components/AmbientPanel';
 import { useAmbient } from '../lib/ambient';
 import { CategoryDot } from '../art/illustrations';
-import { Button, Card, Chip, ConfirmModal, Modal, Toggle, useToast } from '../components/ui';
+import { Button, Card, Chip, ConfirmModal, Modal, ToggleRow, useToast } from '../components/ui';
 import { focusMinutesFor, MODES } from '../domain/timerModes';
 import { coinsForMinutes, CUSTOM_MAX_MINUTES, CUSTOM_MIN_MINUTES, isValidCustomMinutes, PRESET_MINUTES } from '../domain/economy';
 import { durationMs, formatClock, remainingMs } from '../domain/timer';
@@ -74,9 +74,9 @@ export function Focus({ taskParam }: { taskParam: string | null }) {
               </button>
               <button
                 type="button"
-                onClick={() => historyRef.current?.scrollIntoView({ behavior: 'smooth' })}
+                onClick={() => navigate('stats')}
                 className="grid size-11 place-items-center rounded-full bg-surface text-purple shadow-soft"
-                aria-label={t('focus.history')}
+                aria-label={t('stats.open')}
               >
                 <IconChart />
               </button>
@@ -162,8 +162,8 @@ export function Focus({ taskParam }: { taskParam: string | null }) {
               </div>
             )}
             <div className="mt-3 grid gap-2 rounded-3xl bg-surface p-3 shadow-soft">
-              <Toggle checked={prefs.autoBreak} onChange={(v) => act({ type: 'updateSettings', patch: { timer: { ...prefs, autoBreak: v } } })} label={t('focus.autoBreak')} />
-              <Toggle checked={prefs.autoFocus} onChange={(v) => act({ type: 'updateSettings', patch: { timer: { ...prefs, autoFocus: v } } })} label={t('focus.autoFocus')} />
+              <ToggleRow checked={prefs.autoBreak} onChange={(v) => act({ type: 'updateSettings', patch: { timer: { ...prefs, autoBreak: v } } })} label={t('focus.autoBreak')} />
+              <ToggleRow checked={prefs.autoFocus} onChange={(v) => act({ type: 'updateSettings', patch: { timer: { ...prefs, autoFocus: v } } })} label={t('focus.autoFocus')} />
               {prefs.autoFocus && <p className="px-1 text-xs text-muted">{t('focus.autoHint')}</p>}
             </div>
 

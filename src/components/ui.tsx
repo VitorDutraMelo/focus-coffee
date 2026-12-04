@@ -216,7 +216,7 @@ export function ConfirmModal({
 }) {
   return (
     <Modal open={open} onClose={onCancel} title={title}>
-      {message && <p className="mb-6 text-muted">{message}</p>}
+      {message && <p className="mb-6 whitespace-pre-line text-muted">{message}</p>}
       <div className="flex gap-3">
         <Button variant="white" className="flex-1" onClick={onCancel}>
           {cancelLabel}
@@ -314,6 +314,18 @@ export function ProgressRing({ value, size = 120, stroke = 12, color = '#4FB548'
         <circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v)} style={{ transition: 'stroke-dashoffset 0.8s ease' }} />
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">{children}</div>
+    </div>
+  );
+}
+
+/** A switch with its visible label (the whole row is tappable through the label). */
+export function ToggleRow({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-3">
+      <span className="font-display font-medium leading-tight" onClick={() => onChange(!checked)}>
+        {label}
+      </span>
+      <Toggle checked={checked} onChange={onChange} label={label} />
     </div>
   );
 }

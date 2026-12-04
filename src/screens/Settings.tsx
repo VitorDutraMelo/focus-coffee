@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '../art/Barista';
 import { IconBack, IconCheck, IconDownload, IconGlobe, IconRefresh, IconSound, IconUpload, IconBell } from '../art/icons';
 import { AppIcon } from '../art/Brand';
-import { Button, Card, ConfirmModal, Modal, Toggle, useToast } from '../components/ui';
+import { Button, Card, ConfirmModal, Modal, Toggle, ToggleRow, useToast } from '../components/ui';
 import { createInitialState } from '../domain/game';
 import { CHIMES, LIMITS, type TimerPrefs } from '../domain/timerModes';
 import { isNative } from '../lib/platform';
@@ -13,8 +13,11 @@ import { notificationPermission, requestNotificationPermission } from '../lib/no
 import { useInstallPrompt } from '../lib/pwa';
 import { navigate } from '../lib/router';
 import { playChime, unlockAudio } from '../lib/sound';
-import { backupFileName, ImportError, parseBackup, serializeBackup } from '../storage/backup';
+import { backupFileName, ImportError, inspectBackup, serializeBackup, type ParsedBackup } from '../storage/backup';
+import { listSnapshotInfo, readSnapshot, snapshot, type SnapshotInfo } from '../storage/db';
+import { lastBackupAt, markBackupDone, saveTextFile } from '../lib/fileExport';
 import { useGame } from '../store/GameProvider';
+import { APP_VERSION } from '../lib/version';
 
 const CHARACTERS: CharacterId[] = ['mia', 'leo', 'sol', 'kai'];
 const THEMES: ThemePref[] = ['system', 'light', 'dark'];
@@ -37,17 +40,24 @@ function ThemeSwatch({ kind }: { kind: ThemePref }) {
     </svg>
   );
 }
-export const APP_VERSION = '1.1.0';
 
 export function Settings({ section }: { section?: string | null }) {
   const { state, act, replaceState } = useGame();
-  const { t } = useI18n();
+  const { t, formatDate, formatNumber } = useI18n();
   const toast = useToast();
   const install = useInstallPrompt();
   const fileRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(state.profile.name);
   const [cafeName, setCafeName] = useState(state.profile.cafeName);
-  const [pendingImport, setPendingImport] = useState<GameState | null>(null);
+  const [pendingImport, setPendingImport] = useState<ParsedBackup | null>(null);
+  const [snaps, setSnaps] = useState<SnapshotInfo[] | null>(null);
+  const [restoring, setRestoring] = useState<SnapshotInfo | null>(null);
+  const [lastBackup, setLastBackup] = useState(lastBackupAt());
+  const refreshSnaps = () =>
+    void listSnapshotInfo()
+      .then(setSnaps)
+      .catch(() => setSnaps([]));
+  useEffect(refreshSnaps, []);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetText, setResetText] = useState('');
   const [notifyMsg, setNotifyMsg] = useState<string | null>(null);
@@ -57,24 +67,22 @@ export function Settings({ section }: { section?: string | null }) {
     toast(t('common.save'), { icon: <IconCheck size={18} className="text-green-dark" /> });
   };
 
-  const exportBackup = () => {
-    const blob = new Blob([serializeBackup(state)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = backupFileName();
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast(t('settings.exportSuccess'));
+  const exportBackup = async () => {
+    try {
+      const how = await saveTextFile(backupFileName(), serializeBackup(state));
+      markBackupDone();
+      setLastBackup(Date.now());
+      toast(how === 'shared' ? t('settings.shared') : t('settings.exportSuccess'));
+    } catch {
+      toast(t('storage.saveError'), { tone: 'error' });
+    }
   };
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
     try {
       const text = await file.text();
-      setPendingImport(parseBackup(text));
+      setPendingImport(inspectBackup(text));
     } catch (e) {
       const code = e instanceof ImportError ? e.code : 'invalidData';
       toast(t(`settings.importErrors.${code}`), { tone: 'error' });
@@ -179,8 +187,8 @@ export function Settings({ section }: { section?: string | null }) {
             </Row>
             {state.settings.notifications && (
               <div className="grid gap-3 p-4 pl-[4.25rem]">
-                <Toggle checked={np.session} onChange={(v) => setNotify({ session: v })} label={t('settings.notifySession')} />
-                <Toggle checked={np.break} onChange={(v) => setNotify({ break: v })} label={t('settings.notifyBreak')} />
+                <ToggleRow checked={np.session} onChange={(v) => setNotify({ session: v })} label={t('settings.notifySession')} />
+                <ToggleRow checked={np.break} onChange={(v) => setNotify({ break: v })} label={t('settings.notifyBreak')} />
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <div className="font-display font-semibold">{t('settings.notifyDaily')}</div>
@@ -209,7 +217,7 @@ export function Settings({ section }: { section?: string | null }) {
 
         <section ref={timerRef} className="mt-6 scroll-mt-6">
           <h2 className="mb-2 px-1 font-display text-lg font-semibold text-muted">{t('settings.timerSection')}</h2>
-          <Card className="grid gap-3 p-5">
+          <Card className="grid grid-cols-1 gap-3 p-5">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <NumberField label={t('settings.pomodoroFocus')} value={tp.pomodoroFocus} range={LIMITS.focus} onCommit={(v) => setTimer({ pomodoroFocus: v })} />
               <NumberField label={t('settings.shortBreak')} value={tp.shortBreak} range={LIMITS.break} onCommit={(v) => setTimer({ shortBreak: v })} />
@@ -217,8 +225,8 @@ export function Settings({ section }: { section?: string | null }) {
               <NumberField label={t('settings.longEvery')} value={tp.longEvery} range={LIMITS.longEvery} onCommit={(v) => setTimer({ longEvery: v })} />
               <NumberField label={t('settings.deepMinutes')} value={tp.deepMinutes} range={LIMITS.deep} onCommit={(v) => setTimer({ deepMinutes: v })} />
             </div>
-            <Toggle checked={tp.autoBreak} onChange={(v) => setTimer({ autoBreak: v })} label={t('focus.autoBreak')} />
-            <Toggle checked={tp.autoFocus} onChange={(v) => setTimer({ autoFocus: v })} label={t('focus.autoFocus')} />
+            <ToggleRow checked={tp.autoBreak} onChange={(v) => setTimer({ autoBreak: v })} label={t('focus.autoBreak')} />
+            <ToggleRow checked={tp.autoFocus} onChange={(v) => setTimer({ autoFocus: v })} label={t('focus.autoFocus')} />
             <p className="text-xs text-muted">{t('focus.autoHint')}</p>
             <div>
               <div className="mb-2 font-display font-semibold">{t('settings.chime')}</div>
@@ -275,10 +283,12 @@ export function Settings({ section }: { section?: string | null }) {
         </Section>
 
         <Section title={t('settings.data')}>
-          <Card className="grid gap-3 p-5">
+          <Card className="grid grid-cols-1 gap-3 p-5">
             <p className="rounded-2xl bg-butter p-4 text-sm leading-relaxed text-ink">{t('settings.dataInfo')}</p>
+            <p className="text-sm text-muted">{t('settings.backupInfo')}</p>
+            <p className="text-sm font-semibold">{lastBackup ? t('settings.lastBackup', { date: formatDate(lastBackup, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) }) : t('settings.neverBackedUp')}</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Button variant="blue" onClick={exportBackup}>
+              <Button variant="blue" onClick={() => void exportBackup()}>
                 <IconDownload size={20} />
                 {t('settings.export')}
               </Button>
@@ -288,6 +298,46 @@ export function Settings({ section }: { section?: string | null }) {
               </Button>
             </div>
             <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
+            <div className="mt-2 min-w-0 rounded-2xl bg-cream p-4">
+              <div className="font-display font-semibold">{t('settings.snapshots')}</div>
+              <p className="text-sm text-muted">{t('settings.snapshotsHint')}</p>
+              <ul className="mt-2 grid grid-cols-1 gap-2">
+                {snaps?.length === 0 && <li className="text-sm text-muted">{t('settings.noSnapshots')}</li>}
+                {snaps?.slice(0, 8).map((sn) => (
+                  <li key={sn.key} className="flex items-center gap-2 rounded-xl bg-surface p-2.5 text-sm">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold">{t(`settings.reasons.${sn.reason}` as never)}</div>
+                      <div className="truncate text-xs text-muted">
+                        {t('settings.snapshotLine', { date: formatDate(sn.at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), coins: formatNumber(sn.coins), sessions: sn.sessions })}
+                      </div>
+                    </div>
+                    {sn.readable ? (
+                      <Button size="sm" variant="white" onClick={() => setRestoring(sn)}>
+                        {t('settings.restore')}
+                      </Button>
+                    ) : (
+                      <span className="text-xs text-muted">{t('settings.unreadable')}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <Button
+                size="sm"
+                variant="white"
+                className="mt-3"
+                onClick={async () => {
+                  try {
+                    await snapshot('manual');
+                    toast(t('settings.snapshotSaved'));
+                    refreshSnaps();
+                  } catch {
+                    toast(t('storage.saveError'), { tone: 'error' });
+                  }
+                }}
+              >
+                {t('settings.snapshotNow')}
+              </Button>
+            </div>
             <div className="mt-2 grid gap-3 sm:grid-cols-2">
               <Button variant="white" onClick={() => act({ type: 'restartOnboarding' })}>
                 <IconRefresh size={20} />
@@ -315,18 +365,48 @@ export function Settings({ section }: { section?: string | null }) {
 
       <ConfirmModal
         open={!!pendingImport}
-        title={t('settings.import')}
-        message={t('settings.importConfirm')}
+        title={t('settings.importPreviewTitle')}
+        message={
+          pendingImport
+            ? `${t('settings.importPreview', { cafe: pendingImport.summary.cafeName, coins: formatNumber(pendingImport.summary.coins), sessions: pendingImport.summary.sessions, items: pendingImport.summary.items })}${
+                pendingImport.exportedAt ? `\n${t('settings.importFrom', { date: formatDate(pendingImport.exportedAt, { day: 'numeric', month: 'short', year: 'numeric' }), version: pendingImport.appVersion ?? '1.0' })}` : ''
+              }\n\n${t('settings.importConfirm')}`
+            : ''
+        }
         confirmLabel={t('settings.import')}
         cancelLabel={t('common.cancel')}
         onCancel={() => setPendingImport(null)}
         onConfirm={async () => {
-          const next = pendingImport;
+          const next = pendingImport?.state;
           setPendingImport(null);
           if (!next) return;
           try {
             await replaceState(next, 'pre-import');
+            refreshSnaps();
             toast(t('settings.importSuccess'));
+          } catch {
+            toast(t('storage.saveError'), { tone: 'error' });
+          }
+        }}
+      />
+
+      <ConfirmModal
+        open={!!restoring}
+        title={t('settings.restore')}
+        message={t('settings.restoreConfirm')}
+        confirmLabel={t('settings.restore')}
+        cancelLabel={t('common.cancel')}
+        onCancel={() => setRestoring(null)}
+        onConfirm={async () => {
+          const key = restoring?.key;
+          setRestoring(null);
+          if (!key) return;
+          const next = await readSnapshot(key).catch(() => null);
+          if (!next) return toast(t('settings.importErrors.invalidData'), { tone: 'error' });
+          try {
+            await replaceState({ ...next, pendingReward: null, pendingAchievements: [], pendingCelebrations: [] }, 'pre-restore');
+            refreshSnaps();
+            toast(t('settings.restored'));
           } catch {
             toast(t('storage.saveError'), { tone: 'error' });
           }
@@ -353,6 +433,7 @@ export function Settings({ section }: { section?: string | null }) {
               setResetOpen(false);
               setResetText('');
               await replaceState(createInitialState(state.settings.locale), 'pre-reset');
+              refreshSnaps();
               toast(t('settings.resetDone'));
               navigate('home');
             }}

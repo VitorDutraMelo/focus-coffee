@@ -4,7 +4,7 @@ import { createTimer } from './timer';
 import { MIN, onboarded, run, T0 } from '../test/helpers';
 import type { GameState } from './types';
 
-const withTimer = (s: GameState, patch: Partial<typeof DEFAULT_TIMER>): GameState => run(s, { type: 'updateSettings', patch: { timer: { ...s.settings.timer, ...patch } }, now: T0 });
+const withTimer = (s: GameState, patch: Partial<typeof DEFAULT_TIMER>): GameState => run(s, { type: 'updateSettings', patch: { timer: { ...s.settings.timer, ...patch } } });
 const start = (s: GameState, minutes: number, mode: 'classic' | 'pomodoro' | 'deep' | 'custom' = 'pomodoro', kind: 'focus' | 'shortBreak' | 'longBreak' = 'focus') =>
   run(s, { type: 'startTimer', id: 'r', kind, minutes, taskId: null, mode, now: T0 });
 
@@ -13,7 +13,7 @@ describe('timer preferences', () => {
     expect(sanitizeTimerPrefs({ shortBreak: 0, longBreak: 999, longEvery: 1, deepMinutes: 10, pomodoroFocus: 25.6 })).toMatchObject({ shortBreak: 1, longBreak: 60, longEvery: 2, deepMinutes: 45, pomodoroFocus: 26 });
     expect(sanitizeNotifyPrefs({ daily: '25:00' }).daily).toBeNull();
     expect(sanitizeNotifyPrefs({ daily: '08:30' }).daily).toBe('08:30');
-    const s = run(onboarded(), { type: 'updateSettings', patch: { timer: { ...DEFAULT_TIMER, shortBreak: -4 } }, now: T0 });
+    const s = run(onboarded(), { type: 'updateSettings', patch: { timer: { ...DEFAULT_TIMER, shortBreak: -4 } } });
     expect(s.settings.timer.shortBreak).toBe(1);
   });
 

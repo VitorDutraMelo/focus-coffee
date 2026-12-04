@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Coin } from '../art/Brand';
 import { Avatar } from '../art/Barista';
-import { Flame, FocusClock, IconCheck, IconSettings, Star } from '../art/icons';
+import { Flame, FocusClock, IconChart, IconCheck, IconSettings, Star } from '../art/icons';
 import { AchievementBadge, PaletteArt } from '../art/illustrations';
 import { StageCard } from '../components/StageCard';
 import { Collection } from './Missions';
@@ -40,8 +40,11 @@ export function Profile({ section }: { section: string | null }) {
   return (
     <div className="pb-32 lg:pb-10">
       <div className="pt-safe bg-gradient-to-b from-[#2A97FF] to-[#7FC0FF] pb-20 lg:rounded-b-[40px]">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 pt-4 text-white">
-          <h1 className="font-display text-2xl font-semibold">{t('profile.title')}</h1>
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 pt-4 text-white">
+          <h1 className="flex-1 font-display text-2xl font-semibold">{t('profile.title')}</h1>
+          <button type="button" onClick={() => navigate('stats')} className="grid size-11 place-items-center rounded-full bg-surface text-blue shadow-soft" aria-label={t('stats.open')}>
+            <IconChart />
+          </button>
           <button type="button" onClick={() => navigate('settings')} className="grid size-11 place-items-center rounded-full bg-surface text-blue shadow-soft" aria-label={t('nav.settings')}>
             <IconSettings />
           </button>

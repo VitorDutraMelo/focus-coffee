@@ -15,6 +15,7 @@ import { Customize } from './screens/Customize';
 import { Focus, RewardModal } from './screens/Focus';
 import { Goals } from './screens/Goals';
 import { Missions } from './screens/Missions';
+import { Stats } from './screens/Stats';
 import { CelebrationModal, Confetti } from './components/Celebration';
 import { Home } from './screens/Home';
 import { Onboarding } from './screens/Onboarding';
@@ -74,6 +75,7 @@ function Shell() {
             {route === 'goals' && <Goals />}
             {route === 'missions' && <Missions />}
             {route === 'customize' && <Customize />}
+            {route === 'stats' && <Stats />}
           </motion.div>
         </AnimatePresence>
       </main>
