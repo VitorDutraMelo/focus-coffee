@@ -180,7 +180,7 @@ export function Settings({ section }: { section?: string | null }) {
             </Row>
             <Row icon={<IconBell />} title={t('settings.notifications')} hint={notifyMsg ?? t('settings.notificationsHint')}>
               <Toggle
-                checked={state.settings.notifications && notificationPermission() === 'granted'}
+                checked={state.settings.notifications && (isNative() || notificationPermission() === 'granted')}
                 onChange={(v) => void toggleNotifications(v)}
                 label={t('settings.notifications')}
               />
@@ -210,6 +210,7 @@ export function Settings({ section }: { section?: string | null }) {
                   <Toggle checked={np.goal} onChange={(v) => setNotify({ goal: v })} label={t('settings.notifyGoal')} />
                 </div>
                 {!isNative() && <p className="rounded-2xl bg-butter p-3 text-xs text-ink">{t('settings.notifyNativeOnly')}</p>}
+                <ExactAlarmHint />
               </div>
             )}
           </Card>
@@ -511,5 +512,34 @@ function Field({ label, value, onChange, maxLength }: { label: string; value: st
         className="h-12 rounded-2xl border-2 border-cream bg-cream px-4 font-display text-lg outline-none focus:border-blue"
       />
     </label>
+  );
+}
+
+/** Android 12+: timer alerts are exact only when "Alarms & reminders" is allowed for the app. */
+function ExactAlarmHint() {
+  const { t } = useI18n();
+  const [status, setStatus] = useState<'granted' | 'denied' | 'unknown'>('unknown');
+  useEffect(() => {
+    if (!isNative()) return;
+    let live = true;
+    const check = () => void import('../native/notifications').then((m) => m.exactAlarmStatus()).then((s) => live && setStatus(s));
+    check();
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      live = false;
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, []);
+  if (status !== 'denied') return null;
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-2xl bg-butter p-3 text-ink">
+      <div className="min-w-0">
+        <div className="font-display font-semibold">{t('notifications.exactTitle')}</div>
+        <div className="text-xs">{t('notifications.exactHint')}</div>
+      </div>
+      <Button size="sm" variant="white" onClick={() => void import('../native/notifications').then((m) => m.openExactAlarmSettings())}>
+        {t('notifications.exactAllow')}
+      </Button>
+    </div>
   );
 }

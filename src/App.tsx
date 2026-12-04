@@ -10,6 +10,7 @@ import { registerServiceWorker } from './lib/pwa';
 import { navigate, useLocation } from './lib/router';
 import { unlockAudio } from './lib/sound';
 import { useApplyTheme } from './lib/theme';
+import { useNativeBridge } from './native/bridge';
 import { useAmbientPreference } from './components/AmbientPanel';
 import { Customize } from './screens/Customize';
 import { Focus, RewardModal } from './screens/Focus';
@@ -35,7 +36,10 @@ export default function App() {
 
 function LocalizedApp() {
   const { state } = useGame();
-  useApplyTheme(state.settings.theme);
+  const theme = useApplyTheme(state.settings.theme);
+  const { route } = useLocation();
+  // Light status-bar icons over the blue header of Home/onboarding and in dark mode.
+  useNativeBridge(state, theme, !state.onboarded || route === 'home');
   useAmbientPreference();
   useEffect(() => {
     document.documentElement.lang = state.settings.locale;

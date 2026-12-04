@@ -564,6 +564,15 @@ const pt: Dictionary = {
     noData: 'Nenhuma sessão neste período ainda.',
     goalShort: 'meta {n} min',
   },
+  notifications: {
+    dailyTitle: 'O café está pronto ☕',
+    dailyBody: 'Uma sessão curta de foco mantém sua cafeteria crescendo.',
+    goalTitle: 'Sua meta está esperando',
+    goalBody: 'A meta de hoje é {n} min. Uma sessão pode bastar!',
+    exactTitle: 'Alarmes precisos',
+    exactHint: 'Permita alarmes precisos para os alertas do timer chegarem na hora exata.',
+    exactAllow: 'Permitir',
+  },
   languages: { 'pt-BR': 'Português (Brasil)', 'en-GB': 'English (UK)' },
 };
 

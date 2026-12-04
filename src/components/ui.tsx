@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { Coin } from '../art/Brand';
 import { IconClose } from '../art/icons';
 import { useI18n } from '../i18n';
+import { pushBackHandler } from '../lib/backStack';
 
 type Variant = 'yellow' | 'blue' | 'white' | 'ghost' | 'danger' | 'purple';
 
@@ -150,6 +151,11 @@ export function Modal({
   dismissable?: boolean;
 }) {
   const { t } = useI18n();
+  // Back button: close this dialog (or, for a required dialog, just stay on it).
+  useEffect(() => {
+    if (!open) return;
+    return pushBackHandler(dismissable ? onClose : () => undefined);
+  }, [open, dismissable, onClose]);
   useEffect(() => {
     if (!open || !dismissable) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();

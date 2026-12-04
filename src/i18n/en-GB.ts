@@ -562,6 +562,15 @@ const en = {
     noData: 'No sessions in this period yet.',
     goalShort: 'goal {n} min',
   },
+  notifications: {
+    dailyTitle: 'Coffee’s ready ☕',
+    dailyBody: 'A short focus session keeps your café growing.',
+    goalTitle: 'Your goal is waiting',
+    goalBody: 'Today’s goal is {n} min. One session might do it!',
+    exactTitle: 'Precise alarms',
+    exactHint: 'Allow precise alarms so timer alerts arrive exactly on time.',
+    exactAllow: 'Allow',
+  },
   languages: { 'pt-BR': 'Português (Brasil)', 'en-GB': 'English (UK)' },
 };
 

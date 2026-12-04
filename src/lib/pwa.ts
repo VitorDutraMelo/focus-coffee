@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isNative } from './platform';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -42,7 +43,8 @@ export function useInstallPrompt(): (() => Promise<void>) | null {
 
 /** Registers the service worker; calls onUpdate when a new version is waiting. */
 export function registerServiceWorker(onUpdate: (apply: () => void) => void): void {
-  if (!('serviceWorker' in navigator) || import.meta.env.DEV) return;
+  // The Android app ships every file inside the APK: no service worker there.
+  if (!('serviceWorker' in navigator) || import.meta.env.DEV || isNative()) return;
   window.addEventListener('load', async () => {
     try {
       const reg = await navigator.serviceWorker.register('sw.js');
