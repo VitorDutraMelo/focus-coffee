@@ -3,6 +3,7 @@
 // Walls and floors are pattern fills rendered for any rectangle.
 import { useId, type ReactElement } from 'react';
 import { CupMarkShapes } from './Brand';
+import { EXTRA_ART, extraFloorPattern, extraWallPattern } from './items2';
 
 const SH = <ellipse cx="50" cy="96" rx="34" ry="4" fill="#000" opacity="0.13" />;
 
@@ -376,6 +377,7 @@ export const OBJECT_ART: Record<string, Draw> = {
   'decor-bookshelf': DecorBookshelf,
   'decor-painting': DecorPainting,
   'decor-neon': DecorNeon,
+  ...EXTRA_ART,
 };
 
 /* ------------------------------ walls & floors ----------------------------- */
@@ -424,7 +426,7 @@ export function WallFill({ id, x, y, w, h }: Rect & { id: string }) {
   };
   return (
     <g>
-      <defs>{patterns[id] ?? patterns['wall-cream']}</defs>
+      <defs>{patterns[id] ?? extraWallPattern(id, p) ?? patterns['wall-cream']}</defs>
       <rect x={x} y={y} width={w} height={h} fill={`url(#${p})`} />
       {/* wainscot */}
       <rect x={x} y={y + h * 0.72} width={w} height={h * 0.28} fill="#000" opacity="0.05" />
@@ -462,7 +464,7 @@ export function FloorFill({ id, x, y, w, h }: Rect & { id: string }) {
   };
   return (
     <g>
-      <defs>{patterns[id] ?? patterns['floor-oak']}</defs>
+      <defs>{patterns[id] ?? extraFloorPattern(id, p) ?? patterns['floor-oak']}</defs>
       <rect x={x} y={y} width={w} height={h} fill={`url(#${p})`} />
       <rect x={x} y={y} width={w} height="6" fill="#000" opacity="0.08" />
     </g>

@@ -201,3 +201,36 @@ export function Star({ size = 24 }: { size?: number }) {
     </svg>
   );
 }
+export const IconLock = (p: P) => (
+  <Icon {...p}>
+    <rect x="5" y="10.5" width="14" height="10" rx="3" />
+    <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+  </Icon>
+);
+export const IconSearch = (p: P) => (
+  <Icon {...p}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="M16 16l4 4" />
+  </Icon>
+);
+export const IconTarget = (p: P) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <circle cx="12" cy="12" r="4.5" />
+    <circle cx="12" cy="12" r="1" fill="currentColor" />
+  </Icon>
+);
+export const IconPalette = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.4 0 2-1 1.6-2.1-.5-1.3.3-2.4 1.7-2.4H17a3.5 3.5 0 0 0 3.5-3.5c0-5-3.8-9-8.5-9z" />
+    <circle cx="7.8" cy="11" r="1.2" fill="currentColor" />
+    <circle cx="10.5" cy="7.5" r="1.2" fill="currentColor" />
+    <circle cx="15" cy="7.8" r="1.2" fill="currentColor" />
+  </Icon>
+);
+export const IconBox = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 8l8-4 8 4v8l-8 4-8-4z" />
+    <path d="M4 8l8 4 8-4M12 12v8" />
+  </Icon>
+);

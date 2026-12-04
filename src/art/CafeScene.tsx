@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 import { getItem } from '../domain/catalog';
 import type { DayPhase } from '../lib/dayPhase';
-import type { CharacterId, ShopCategory } from '../domain/types';
+import type { AvatarStyle, CharacterId, Equipped, PetStyle, ShopCategory } from '../domain/types';
 import { CharacterShapes } from './Barista';
 import { SleepingCatShapes } from './Cat';
 import { FloorFill, OBJECT_ART, WallFill } from './items';
@@ -26,6 +26,11 @@ const DEFAULT_PLACE: Partial<Record<ShopCategory, Place>> = {
   lighting: { x: 166, y: 0, s: 0.62 },
   plants: { x: 296, y: 142, s: 0.72 },
   tables: { x: 196, y: 150, s: 0.92 },
+  shelves: { x: 10, y: -44, s: 1.1 },
+  sofas: { x: 146, y: 118, s: 0.72 },
+  rugs: { x: 148, y: 220, s: 2, sy: 0.36 },
+  frames: { x: 322, y: 34, s: 0.36 },
+  accessories: { x: 238, y: 94, s: 0.29 },
 };
 
 const ITEM_PLACE: Record<string, Place> = {
@@ -125,20 +130,6 @@ function Window({ phase }: { phase: DayPhase }) {
 function Counter() {
   return (
     <g>
-      {/* shelf with jars */}
-      <rect x="10" y="44" width="110" height="6" rx="3" fill="#9A6A42" />
-      {[18, 38, 58].map((x, i) => (
-        <g key={x}>
-          <rect x={x} y={26} width="14" height="18" rx="4" fill="#E8F3FF" opacity="0.85" />
-          <rect x={x} y={34} width="14" height="10" rx="3" fill={['#7A4A2A', '#C98F58', '#5A3A22'][i]} />
-          <rect x={x - 1} y={23} width="16" height="5" rx="2" fill="#6F4E37" />
-        </g>
-      ))}
-      <g transform="translate(80 18)">
-        <path d="M2 8h20l-2 18H4z" fill="#F4EDE4" />
-        <path d="M12 8c-8-14 14-14 4-2" fill="#6DBF67" />
-        <path d="M10 8C2 0 0 10 8 10" fill="#8ED081" />
-      </g>
       {/* counter */}
       <rect x="0" y="150" width="142" height="12" rx="4" fill="#C98F58" />
       <rect x="0" y="148" width="142" height="8" rx="4" fill="#E2B07A" />
@@ -171,8 +162,13 @@ function Counter() {
 }
 
 export interface CafeSceneProps {
-  equipped: Record<ShopCategory, string>;
+  equipped: Equipped;
   characterId: CharacterId;
+  /** Custom barista look (null = the preset character). */
+  look?: AvatarStyle | null;
+  pet?: PetStyle;
+  /** Café evolution stage 1–5: adds decorations, never removes items. */
+  stage?: number;
   /** Override one item (shop preview). */
   preview?: string | null;
   className?: string;
@@ -191,9 +187,55 @@ const OVERLAY: Record<DayPhase, { color: string; opacity: number }> = {
   night: { color: '#121A45', opacity: 0.44 },
 };
 
-export function CafeScene({ equipped, characterId, preview, className = '', showCharacter = true, title, phase = 'afternoon', activity = 'idle' }: CafeSceneProps) {
+/** Decorations earned by café evolution stages (purely visual). */
+function StageExtras({ stage, lively }: { stage: number; lively: boolean }) {
+  return (
+    <g>
+      {stage >= 2 && (
+        <g>
+          <path d="M0 6q55 16 110 2t110 2" stroke="#9A6A42" strokeWidth="1.4" fill="none" />
+          {Array.from({ length: 11 }).map((_, i) => {
+            const x = 6 + i * 20;
+            const y = 8 + Math.sin((i / 10) * Math.PI) * 6;
+            return <path key={i} d={`M${x} ${y}h12l-6 10z`} fill={['#FFC83D', '#1A8CFF', '#F25F7A', '#8ED081'][i % 4]} />;
+          })}
+        </g>
+      )}
+      {stage >= 3 && (
+        <g transform="translate(6 132)">
+          {[0, 12].map((x, i) => (
+            <g key={x} transform={`translate(${x} 0)`}>
+              <path d="M1 8h10l-1.5 8h-7z" fill={i ? '#7A5AF8' : '#1A8CFF'} />
+              <path d="M0 8c0-5 3-8 6-8s6 3 6 8z" fill={i ? '#FFB3C4' : '#FFF4E6'} />
+              <circle cx="6" cy="1" r="1.6" fill="#F25F5C" />
+            </g>
+          ))}
+        </g>
+      )}
+      {stage >= 4 && (
+        <g>
+          <rect x="0" y="147" width="142" height="2.5" rx="1.2" fill="#E8B92E" />
+          <rect x="0" y={WALL_H - 5} width={W} height="2" fill="#E8B92E" opacity="0.9" />
+        </g>
+      )}
+      {stage >= 5 && (
+        <g>
+          <path d="M0 30q60 18 120 0t120 0t120 0" stroke="#6F4E37" strokeWidth="1" fill="none" opacity="0.6" />
+          {Array.from({ length: 18 }).map((_, i) => {
+            const x = 10 + i * 20;
+            const t = ((x % 120) / 120) * Math.PI;
+            const y = 30 + Math.sin(t) * 9;
+            return <circle key={i} cx={x} cy={y + 3} r="2.4" fill={['#FFE066', '#FFB3C4', '#8ED0FF'][i % 3]} className={lively ? (i % 2 ? 'twinkle' : 'twinkle-b') : undefined} />;
+          })}
+        </g>
+      )}
+    </g>
+  );
+}
+
+export function CafeScene({ equipped, characterId, look, pet, stage = 1, preview, className = '', showCharacter = true, title, phase = 'afternoon', activity = 'idle' }: CafeSceneProps) {
   const gid = useId().replace(/:/g, '');
-  const eq = { ...equipped };
+  const eq: Partial<Record<ShopCategory, string>> = { ...equipped };
   if (preview) {
     const item = getItem(preview);
     if (item) eq[item.category] = preview;
@@ -203,6 +245,10 @@ export function CafeScene({ equipped, characterId, preview, className = '', show
 
   // Remember what was equipped so a newly equipped item can play its entrance animation.
   const key = Object.values(eq).join('|');
+  const slot = (cat: ShopCategory, mirror = false, at?: Place) => {
+    const id = eq[cat];
+    return id ? <Placed id={id} place={at ?? place(id, cat)} mirror={mirror} pop={pop(id)} /> : null;
+  };
   const [seen, setSeen] = useState({ key, eq, popped: [] as string[] });
   if (seen.key !== key) {
     const popped = Object.values(eq).filter((id) => !Object.values(seen.eq).includes(id));
@@ -215,8 +261,8 @@ export function CafeScene({ equipped, characterId, preview, className = '', show
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className={className} role="img" aria-label={title}>
-      <WallFill id={eq.walls} x={0} y={0} w={W} h={WALL_H} />
-      <FloorFill id={eq.floors} x={0} y={WALL_H} w={W} h={H - WALL_H} />
+      <WallFill id={eq.walls!} x={0} y={0} w={W} h={WALL_H} />
+      <FloorFill id={eq.floors!} x={0} y={WALL_H} w={W} h={H - WALL_H} />
       <rect x="0" y={WALL_H - 4} width={W} height="6" fill="#B57F4E" />
       <Window phase={phase} />
       {/* daylight falling through the window */}
@@ -232,23 +278,33 @@ export function CafeScene({ equipped, characterId, preview, className = '', show
             ].map(([x, y, d], i) => <circle key={i} cx={x} cy={y} r="1.3" fill="#fff" className="mote" style={{ animationDelay: `${d}s` }} />)}
         </g>
       )}
-      {eq.decor && <Placed id={eq.decor} place={place(eq.decor, 'decor')} pop={pop(eq.decor)} />}
+      <StageExtras stage={stage} lively={lively} />
+      {slot('decor')}
+      {slot('frames')}
+      {slot('shelves')}
       <Counter />
-      <Placed id={eq.machines} place={place(eq.machines, 'machines')} pop={pop(eq.machines)} />
-      {/* rug */}
-      <ellipse cx="248" cy="238" rx="96" ry="16" fill="#FFC83D" opacity="0.35" />
-      <ellipse cx="248" cy="238" rx="80" ry="11" fill="#FFF4E6" opacity="0.4" />
-      {eq.plants && <Placed id={eq.plants} place={place(eq.plants, 'plants')} pop={pop(eq.plants)} />}
-      <Placed id={eq.chairs} place={{ x: 160, y: 168, s: 0.68 }} pop={pop(eq.chairs)} />
-      <Placed id={eq.chairs} place={{ x: 290, y: 168, s: 0.68 }} mirror pop={pop(eq.chairs)} />
-      <Placed id={eq.tables} place={place(eq.tables, 'tables')} pop={pop(eq.tables)} />
+      {slot('machines')}
+      {slot('accessories')}
+      {eq.rugs ? (
+        slot('rugs')
+      ) : (
+        <g>
+          <ellipse cx="248" cy="238" rx="96" ry="16" fill="#FFC83D" opacity="0.35" />
+          <ellipse cx="248" cy="238" rx="80" ry="11" fill="#FFF4E6" opacity="0.4" />
+        </g>
+      )}
+      {slot('sofas')}
+      {slot('plants')}
+      {slot('chairs', false, { x: 160, y: 168, s: 0.68 })}
+      {slot('chairs', true, { x: 290, y: 168, s: 0.68 })}
+      {slot('tables')}
       {showCharacter && (
         <g transform="translate(98 112) scale(0.8)" className={lively ? 'bob' : undefined}>
-          <CharacterShapes id={characterId} mode={activity} />
+          <CharacterShapes id={characterId} style={look} mode={activity} />
         </g>
       )}
       <g transform="translate(8 212) scale(0.62)">
-        <SleepingCatShapes lively={lively} />
+        <SleepingCatShapes lively={lively} pet={pet} />
         {lively && (
           <g fill="#6F4E37" fontFamily="Fredoka, sans-serif" fontWeight="700" className="zzz cat-sleep" opacity="0.8">
             <text x="58" y="20" fontSize="14">z</text>
@@ -256,7 +312,7 @@ export function CafeScene({ equipped, characterId, preview, className = '', show
           </g>
         )}
       </g>
-      <Placed id={eq.lighting} place={place(eq.lighting, 'lighting')} pop={pop(eq.lighting)} />
+      {slot('lighting')}
       {/* time-of-day light */}
       <rect x="0" y="0" width={W} height={H} fill={light.color} opacity={light.opacity} style={night ? { mixBlendMode: 'multiply' } : undefined} />
       {(night || evening) && (

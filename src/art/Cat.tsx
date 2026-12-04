@@ -1,5 +1,7 @@
 // "Mocha", the Focus Coffee calico cat mascot. Original artwork.
 import type { SVGProps } from 'react';
+import { COATS, defaultPet } from '../domain/customize';
+import type { PetStyle } from '../domain/types';
 
 const WHITE = '#FFFDF8';
 const SHADE = '#F1E6D8';
@@ -80,12 +82,102 @@ export function CatInCup({ awake = false, ...rest }: SVGProps<SVGSVGElement> & {
   );
 }
 
+function Bed({ bed }: { bed: PetStyle['bed'] }) {
+  if (bed === 'cushion')
+    return (
+      <g>
+        <ellipse cx="60" cy="58" rx="58" ry="12" fill="#E98AA0" />
+        <ellipse cx="60" cy="54" rx="52" ry="9" fill="#FFB3C4" />
+      </g>
+    );
+  if (bed === 'basket')
+    return (
+      <g>
+        <path d="M2 50h116l-8 18H10z" fill="#C98F58" />
+        <path d="M2 50h116" stroke="#9A6A42" strokeWidth="5" strokeLinecap="round" />
+        <path d="M14 56l6 10M34 56l4 10M54 56v10M74 56l-2 10M94 56l-4 10" stroke="#9A6A42" strokeWidth="2" />
+      </g>
+    );
+  if (bed === 'box')
+    return (
+      <g>
+        <path d="M4 44h112v26H4z" fill="#D9A86C" />
+        <path d="M4 44l-4-10 20 4zM116 44l4-10-20 4z" fill="#C4925A" />
+        <path d="M50 52h20" stroke="#9A6A42" strokeWidth="2" strokeLinecap="round" />
+      </g>
+    );
+  return null;
+}
+
+function Toy({ toy }: { toy: PetStyle['toy'] }) {
+  if (toy === 'yarn')
+    return (
+      <g transform="translate(112 52)">
+        <circle r="8" fill="#7A5AF8" />
+        <path d="M-6-3q6 4 12 0M-6 3q6-4 12 0" stroke="#B39DFF" strokeWidth="1.5" fill="none" />
+        <path d="M8 2q8 4 4 10" stroke="#7A5AF8" strokeWidth="1.5" fill="none" />
+      </g>
+    );
+  if (toy === 'mouse')
+    return (
+      <g transform="translate(110 56)">
+        <ellipse rx="9" ry="5.5" fill="#AEB2BD" />
+        <circle cx="-6" cy="-5" r="3" fill="#C4C7D0" />
+        <circle cx="-9" cy="0" r="1" fill="#2D2A26" />
+        <path d="M9 0q6-2 8 4" stroke="#E98AA0" strokeWidth="1.5" fill="none" />
+      </g>
+    );
+  if (toy === 'fish')
+    return (
+      <g transform="translate(110 56)">
+        <ellipse rx="9" ry="5" fill="#1A8CFF" />
+        <path d="M8 0l7-5v10z" fill="#0F6ED1" />
+        <circle cx="-4" cy="-1" r="1.2" fill="#fff" />
+      </g>
+    );
+  return null;
+}
+
+function Collar({ accessory, x, y }: { accessory: PetStyle['accessory']; x: number; y: number }) {
+  if (accessory === 'bow')
+    return (
+      <g transform={`translate(${x} ${y})`}>
+        <path d="M0 0l-7-5v10zM0 0l7-5v10z" fill="#F25F7A" />
+        <circle r="2.4" fill="#C94643" />
+      </g>
+    );
+  if (accessory === 'bell')
+    return (
+      <g transform={`translate(${x} ${y})`}>
+        <path d="M-10-2q10 5 20 0" stroke="#F25F5C" strokeWidth="3" fill="none" strokeLinecap="round" />
+        <circle cy="3" r="3.2" fill="#FFC83D" stroke="#B8860B" strokeWidth="1" />
+      </g>
+    );
+  if (accessory === 'scarf')
+    return (
+      <g transform={`translate(${x} ${y})`}>
+        <path d="M-11-3q11 6 22 0v5q-11 6-22 0z" fill="#1A8CFF" />
+        <path d="M4 2l3 10 5-2-3-9z" fill="#0F6ED1" />
+      </g>
+    );
+  return null;
+}
+
 /** Mocha curled up asleep. Drawn in a 120×70 box (used inside the café scene too).
- *  With `lively`, Mocha occasionally lifts her head, looks around and dozes off again. */
-export function SleepingCatShapes({ lively = false }: { lively?: boolean }) {
+ *  With `lively`, Mocha occasionally lifts her head, looks around and dozes off again.
+ *  `pet` sets her coat, bed, accessory and toy (defaults to the original calico look). */
+export function SleepingCatShapes({ lively = false, pet }: { lively?: boolean; pet?: PetStyle }) {
+  const p = pet ?? defaultPet();
+  const c = COATS[p.coat] ?? COATS.calico;
+  const WHITE = c.base;
+  const ORANGE = c.patchA;
+  const BROWN = c.patchB;
+  const dark = p.coat === 'black';
+  const eye = dark ? '#FFE08A' : INK;
   return (
     <g>
       <ellipse cx="60" cy="62" rx="54" ry="7" fill="#000" opacity="0.12" />
+      <Bed bed={p.bed} />
       <path d="M100 52c14-2 16-16 6-20" fill="none" stroke={ORANGE} strokeWidth="9" strokeLinecap="round" />
       <ellipse cx="62" cy="44" rx="42" ry="20" fill={WHITE} />
       <path d="M40 30c10-8 30-10 44-2-8 6-28 8-44 2z" fill={ORANGE} />
@@ -95,9 +187,13 @@ export function SleepingCatShapes({ lively = false }: { lively?: boolean }) {
         <path d="M40 30l4-13 6 12z" fill={ORANGE} />
         <ellipse cx="32" cy="42" rx="20" ry="16" fill={WHITE} />
         <path d="M14 38c2-10 10-14 18-14-2 6-2 10 0 14-8-2-14-2-18 0z" fill={BROWN} />
-        <SleepyEyes x1={26} x2={42} y={42} />
+        <g fill="none" stroke={eye} strokeWidth="3" strokeLinecap="round">
+          <path d="M20 42q6 5 12 0" />
+          <path d="M36 42q6 5 12 0" />
+        </g>
         <path d="M33 48l2 2 2-2z" fill="#E98A8A" />
         <ellipse cx="20" cy="50" rx="4" ry="2.4" fill="#FFB3B3" opacity="0.8" />
+        <Collar accessory={p.accessory} x={34} y={57} />
       </g>
       {lively && (
         <g className="cat-awake">
@@ -105,24 +201,26 @@ export function SleepingCatShapes({ lively = false }: { lively?: boolean }) {
           <path d="M40 22l5-14 6 13z" fill={ORANGE} />
           <ellipse cx="31" cy="34" rx="20" ry="16" fill={WHITE} />
           <path d="M13 30c2-10 10-14 18-14-2 6-2 10 0 14-8-2-14-2-18 0z" fill={BROWN} />
-          <ellipse cx="25" cy="34" rx="2.6" ry="3.4" fill={INK} />
-          <ellipse cx="39" cy="34" rx="2.6" ry="3.4" fill={INK} />
+          <ellipse cx="25" cy="34" rx="2.6" ry="3.4" fill={eye} />
+          <ellipse cx="39" cy="34" rx="2.6" ry="3.4" fill={eye} />
           <circle cx="26" cy="33" r="0.9" fill="#fff" />
           <circle cx="40" cy="33" r="0.9" fill="#fff" />
           <path d="M31 39l2 2 2-2z" fill="#E98A8A" />
-          <path d="M33 41q-2 3-4 1M33 41q2 3 4 1" stroke={INK} strokeWidth="1.2" fill="none" strokeLinecap="round" />
+          <path d="M33 41q-2 3-4 1M33 41q2 3 4 1" stroke={eye} strokeWidth="1.2" fill="none" strokeLinecap="round" />
           <ellipse cx="18" cy="41" rx="4" ry="2.4" fill="#FFB3B3" opacity="0.8" />
+          <Collar accessory={p.accessory} x={32} y={49} />
         </g>
       )}
       <ellipse cx="50" cy="58" rx="10" ry="5" fill={WHITE} />
+      <Toy toy={p.toy} />
     </g>
   );
 }
 
-export function SleepingCat(props: SVGProps<SVGSVGElement>) {
+export function SleepingCat({ pet, ...props }: SVGProps<SVGSVGElement> & { pet?: PetStyle }) {
   return (
     <svg viewBox="0 0 130 70" aria-hidden="true" {...props}>
-      <SleepingCatShapes />
+      <SleepingCatShapes pet={pet} />
       <g fill="#6F4E37" fontFamily="Fredoka, sans-serif" fontWeight="700" className="zzz">
         <text x="104" y="22" fontSize="14">z</text>
         <text x="114" y="12" fontSize="10">z</text>
