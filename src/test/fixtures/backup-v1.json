@@ -1,0 +1,34 @@
+{
+  "app": "focus-coffee",
+  "format": 1,
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-01T12:00:00.000Z",
+  "state": {
+    "onboarded": true,
+    "profile": { "name": "Bia", "cafeName": "Café Aconchego", "characterId": "sol", "createdAt": 1764000000000 },
+    "settings": { "locale": "pt-BR", "sound": true, "notifications": false },
+    "xp": 410,
+    "wallet": { "balance": 155, "totalEarned": 955, "totalSpent": 800 },
+    "transactions": [
+      { "id": "tx-s1", "type": "earn", "amount": 50, "reason": "session", "refId": "s1", "at": 1764590000000 },
+      { "id": "x1", "type": "spend", "amount": 800, "reason": "purchase", "refId": "chair-armchair", "at": 1764595000000 }
+    ],
+    "cafe": {
+      "owned": ["table-oak", "chair-wood", "plant-sprout", "light-bulb", "machine-drip", "decor-chalkboard", "wall-cream", "floor-oak", "chair-armchair"],
+      "equipped": { "tables": "table-oak", "chairs": "chair-armchair", "plants": "plant-sprout", "lighting": "light-bulb", "machines": "machine-drip", "decor": "decor-chalkboard", "walls": "wall-cream", "floors": "floor-oak" }
+    },
+    "tasks": [
+      { "id": "t1", "title": "Estudar para a prova", "category": "study", "priority": "high", "dueDate": "2026-12-10", "done": true, "createdAt": 1764500000000, "completedAt": 1764592000000, "focusMinutes": 60 }
+    ],
+    "sessions": [
+      { "id": "s1", "kind": "focus", "minutes": 60, "startedAt": 1764586400000, "endedAt": 1764590000000, "status": "completed", "taskId": "t1", "coins": 50, "xp": 60 },
+      { "id": "s2", "kind": "shortBreak", "minutes": 5, "startedAt": 1764590000000, "endedAt": 1764590300000, "status": "completed", "taskId": null, "coins": 0, "xp": 0 },
+      { "id": "s3", "kind": "focus", "minutes": 25, "startedAt": 1764591000000, "endedAt": 1764591500000, "status": "cancelled", "taskId": null, "coins": 0, "xp": 0 }
+    ],
+    "activeTimer": null,
+    "achievements": { "firstCoffee": 1764590000000, "cozyUpgrade": 1764595000000 },
+    "bestStreak": 1,
+    "pendingReward": null,
+    "pendingAchievements": []
+  }
+}

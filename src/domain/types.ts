@@ -38,10 +38,21 @@ export interface Profile {
   createdAt: number;
 }
 
+export type ThemePref = 'system' | 'light' | 'dark';
+
+/** Ambient sound beds generated on the device (see src/lib/ambient). */
+export type AmbientId = 'off' | 'cafe' | 'rain' | 'fireplace' | 'forest' | 'ocean' | 'lofi' | 'white';
+
 export interface Settings {
   locale: Locale;
   sound: boolean;
   notifications: boolean;
+  /** Since schema v2. */
+  theme: ThemePref;
+  /** Preferred ambient sound ('off' = silent). Since schema v2. */
+  ambient: AmbientId;
+  /** Ambient volume, 0–1, independent from the effects chime. Since schema v2. */
+  ambientVolume: number;
 }
 
 export interface Task {

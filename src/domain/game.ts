@@ -22,7 +22,7 @@ export function createInitialState(locale: Locale = 'en-GB', now = Date.now()): 
   return {
     onboarded: false,
     profile: { name: '', cafeName: '', characterId: 'mia', createdAt: now },
-    settings: { locale, sound: true, notifications: false },
+    settings: { locale, sound: true, notifications: false, theme: 'system', ambient: 'off', ambientVolume: 0.6 },
     xp: 0,
     wallet: { balance: 0, totalEarned: 0, totalSpent: 0 },
     transactions: [],
@@ -78,6 +78,20 @@ function isValidTimer(kind: TimerKind, minutes: number): boolean {
   if (kind === 'shortBreak') return minutes === BREAK_MINUTES.shortBreak;
   if (kind === 'longBreak') return minutes === BREAK_MINUTES.longBreak;
   return (PRESET_MINUTES as readonly number[]).includes(minutes) || isValidCustomMinutes(minutes);
+}
+
+const THEMES = ['system', 'light', 'dark'];
+const AMBIENTS = ['off', 'cafe', 'rain', 'fireplace', 'forest', 'ocean', 'lofi', 'white'];
+
+/** Keeps settings inside their allowed values (UI bugs or old backups can't store junk). */
+export function sanitizeSettings(s: Settings): Settings {
+  const v = Number(s.ambientVolume);
+  return {
+    ...s,
+    theme: THEMES.includes(s.theme) ? s.theme : 'system',
+    ambient: AMBIENTS.includes(s.ambient) ? s.ambient : 'off',
+    ambientVolume: Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.6,
+  };
 }
 
 function cleanTitle(title: string): string {
@@ -163,7 +177,7 @@ export function reduce(state: GameState, action: Action): ActionResult {
       return { state: { ...state, profile } };
     }
     case 'updateSettings':
-      return { state: { ...state, settings: { ...state.settings, ...action.patch } } };
+      return { state: { ...state, settings: sanitizeSettings({ ...state.settings, ...action.patch }) } };
 
     case 'startTimer': {
       if (state.activeTimer) return { state, error: 'timerRunning' };

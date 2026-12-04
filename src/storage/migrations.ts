@@ -4,16 +4,31 @@
 // Migrations run in order on load and on backup import, and the pre-migration data
 // is kept as a snapshot (see db.ts), so updates never wipe existing progress.
 
-import { createInitialState } from '../domain/game';
+import { createInitialState, sanitizeSettings } from '../domain/game';
 import { STARTER_EQUIPPED, STARTER_OWNED, getItem } from '../domain/catalog';
 import type { GameState } from '../domain/types';
 
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 export type Migration = (data: Record<string, unknown>) => Record<string, unknown>;
 
-/** MIGRATIONS[n] migrates schema n → n + 1. Version 1 is the first public format. */
-export const MIGRATIONS: Record<number, Migration> = {};
+type Obj = Record<string, unknown>;
+const obj = (v: unknown): Obj => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Obj) : {});
+
+/**
+ * MIGRATIONS[n] migrates schema n → n + 1. Version 1 is the first public format (V1.0).
+ * Migrations only ADD fields with safe defaults: nothing a user earned is ever removed.
+ */
+export const MIGRATIONS: Record<number, Migration> = {
+  // v1 → v2 (V1.1): theme and ambient sound preferences.
+  1: (d) => {
+    const settings = obj(d.settings);
+    return {
+      ...d,
+      settings: { theme: 'system', ambient: 'off', ambientVolume: 0.6, ...settings },
+    };
+  },
+};
 
 export class MigrationError extends Error {}
 
@@ -43,7 +58,7 @@ export function normalizeState(raw: Record<string, unknown>): GameState {
   const base = createInitialState();
   const s = { ...base, ...(raw as Partial<GameState>) } as GameState;
   s.profile = { ...base.profile, ...s.profile };
-  s.settings = { ...base.settings, ...s.settings };
+  s.settings = sanitizeSettings({ ...base.settings, ...s.settings });
   s.wallet = { ...base.wallet, ...s.wallet };
   const owned = new Set([...STARTER_OWNED, ...(s.cafe?.owned ?? []).filter((id) => getItem(id))]);
   const equipped = { ...STARTER_EQUIPPED };

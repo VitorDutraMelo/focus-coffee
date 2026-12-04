@@ -40,6 +40,10 @@ export function validateState(s: unknown): void {
   const se = st.settings as Obj;
   req(LOCALES.includes(se.locale as string), 'settings.locale');
   req(isBool(se.sound) && isBool(se.notifications), 'settings');
+  // v2 fields are optional here (filled in by migrations/normalizeState) but must be sane if present.
+  req(se.theme === undefined || ['system', 'light', 'dark'].includes(se.theme as string), 'settings.theme');
+  req(se.ambient === undefined || isStr(se.ambient), 'settings.ambient');
+  req(se.ambientVolume === undefined || isNum(se.ambientVolume), 'settings.ambientVolume');
 
   req(isNonNegInt(st.xp), 'xp');
   req(isObj(st.wallet), 'wallet');
