@@ -6,10 +6,11 @@ import { FocusClock, IconBack, IconChart, IconPause, IconPlay, IconSound, IconSt
 import { AmbientPanel } from '../components/AmbientPanel';
 import { useAmbient } from '../lib/ambient';
 import { CategoryDot } from '../art/illustrations';
-import { Button, Card, ConfirmModal, Modal, useToast } from '../components/ui';
+import { Button, Card, Chip, ConfirmModal, Modal, Toggle, useToast } from '../components/ui';
+import { focusMinutesFor, MODES } from '../domain/timerModes';
 import { coinsForMinutes, CUSTOM_MAX_MINUTES, CUSTOM_MIN_MINUTES, isValidCustomMinutes, PRESET_MINUTES } from '../domain/economy';
 import { durationMs, formatClock, remainingMs } from '../domain/timer';
-import type { TimerKind } from '../domain/types';
+import type { TimerKind, TimerMode } from '../domain/types';
 import { useI18n, type TKey } from '../i18n';
 import { newId } from '../lib/id';
 import { requestNotificationPermission } from '../lib/notify';
@@ -23,7 +24,11 @@ export function Focus({ taskParam }: { taskParam: string | null }) {
   const { state, now, act, finishedBreak, clearFinishedBreak } = useGame();
   const { t, formatDate } = useI18n();
   const toast = useToast();
-  const [minutes, setMinutes] = useState<number>(25);
+  const [mode, setMode] = useState<TimerMode>(state.settings.lastMode);
+  const [picked, setPicked] = useState<number>(25);
+  const prefs = state.settings.timer;
+  const minutes = focusMinutesFor(mode, prefs, picked);
+  const setMinutes = setPicked;
   const [customOpen, setCustomOpen] = useState(false);
   const [customValue, setCustomValue] = useState('30');
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -34,12 +39,11 @@ export function Focus({ taskParam }: { taskParam: string | null }) {
   const amb = useAmbient();
 
   const timer = state.activeTimer;
-  const isCustom = !(PRESET_MINUTES as readonly number[]).includes(minutes);
 
   const start = (kind: TimerKind, mins: number) => {
     unlockAudio();
     if (state.settings.notifications) void requestNotificationPermission();
-    const err = act({ type: 'startTimer', id: newId('s'), kind, minutes: mins, taskId: kind === 'focus' ? taskId || null : null });
+    const err = act({ type: 'startTimer', id: newId('s'), kind, minutes: mins, taskId: kind === 'focus' ? taskId || null : null, mode });
     if (err) toast(t(err === 'timerRunning' ? 'focus.timerRunning' : 'focus.invalidDuration'), { tone: 'error' });
   };
 
@@ -115,19 +119,52 @@ export function Focus({ taskParam }: { taskParam: string | null }) {
 
         {!timer ? (
           <>
-            <div className="mt-6 grid grid-cols-4 gap-2.5">
-              {PRESET_MINUTES.map((m) => (
-                <DurationButton key={m} active={minutes === m} onClick={() => setMinutes(m)} big={String(m)} small={t('common.min')} />
+            <div className="no-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1" role="radiogroup" aria-label={t('focus.mode')}>
+              {MODES.map((m) => (
+                <Chip key={m} active={mode === m} onClick={() => setMode(m)}>
+                  {t(`focus.modes.${m}`)}
+                </Chip>
               ))}
-              <DurationButton
-                active={isCustom}
-                onClick={() => {
-                  setCustomValue(String(isCustom ? minutes : 30));
-                  setCustomOpen(true);
-                }}
-                big={isCustom ? String(minutes) : '+'}
-                small={isCustom ? t('common.min') : t('focus.custom')}
-              />
+            </div>
+            <p className="mt-2 px-1 text-sm text-muted">
+              {mode === 'pomodoro'
+                ? t('focus.modeHint.pomodoro', { focus: prefs.pomodoroFocus, short: prefs.shortBreak, long: prefs.longBreak, every: prefs.longEvery })
+                : mode === 'deep'
+                  ? t('focus.modeHint.deep', { n: prefs.deepMinutes })
+                  : mode === 'custom'
+                    ? t('focus.modeHint.custom', { min: CUSTOM_MIN_MINUTES, max: CUSTOM_MAX_MINUTES })
+                    : t('focus.modeHint.classic')}
+            </p>
+            {mode === 'classic' && (
+              <div className="mt-3 grid grid-cols-3 gap-2.5">
+                {PRESET_MINUTES.map((m) => (
+                  <DurationButton key={m} active={picked === m} onClick={() => setMinutes(m)} big={String(m)} small={t('common.min')} />
+                ))}
+              </div>
+            )}
+            {mode === 'custom' && (
+              <div className="mt-3 grid grid-cols-2 gap-2.5">
+                <DurationButton active big={String(picked)} small={t('common.min')} onClick={() => undefined} />
+                <DurationButton
+                  active={false}
+                  onClick={() => {
+                    setCustomValue(String(picked));
+                    setCustomOpen(true);
+                  }}
+                  big="+"
+                  small={t('focus.setDuration')}
+                />
+              </div>
+            )}
+            {(mode === 'pomodoro' || mode === 'deep') && (
+              <div className="mt-3 grid grid-cols-1">
+                <DurationButton active big={String(minutes)} small={t('common.min')} onClick={() => navigate('settings', { section: 'timer' })} />
+              </div>
+            )}
+            <div className="mt-3 grid gap-2 rounded-3xl bg-surface p-3 shadow-soft">
+              <Toggle checked={prefs.autoBreak} onChange={(v) => act({ type: 'updateSettings', patch: { timer: { ...prefs, autoBreak: v } } })} label={t('focus.autoBreak')} />
+              <Toggle checked={prefs.autoFocus} onChange={(v) => act({ type: 'updateSettings', patch: { timer: { ...prefs, autoFocus: v } } })} label={t('focus.autoFocus')} />
+              {prefs.autoFocus && <p className="px-1 text-xs text-muted">{t('focus.autoHint')}</p>}
             </div>
 
             <label className="mt-4 block">
@@ -161,6 +198,12 @@ export function Focus({ taskParam }: { taskParam: string | null }) {
           </>
         ) : (
           <div className="mt-6">
+            {timer.mode && timer.mode !== 'classic' && (
+              <p className="mb-3 text-center font-display font-semibold text-purple">
+                {t(`focus.modes.${timer.mode}`)}
+                {timer.mode === 'pomodoro' && ` · ${t('focus.cycle', { n: Math.min(prefs.longEvery, (timer.cycle ?? 0) + (timer.kind === 'focus' ? 1 : 0)), total: prefs.longEvery })}`}
+              </p>
+            )}
             {linkedTask && (
               <div className="mb-4 flex items-center justify-center gap-2 text-muted">
                 <CategoryDot category={linkedTask.category} />
@@ -283,8 +326,15 @@ export function Focus({ taskParam }: { taskParam: string | null }) {
 
       <Modal open={!!finishedBreak && !state.pendingReward} onClose={clearFinishedBreak} title={t('focus.breakDoneTitle')}>
         <p className="mb-5 text-muted">{t('focus.breakDoneText')}</p>
-        <Button size="lg" className="w-full" onClick={clearFinishedBreak}>
-          {t('focus.start')}
+        <Button
+          size="lg"
+          className="w-full"
+          onClick={() => {
+            clearFinishedBreak();
+            start('focus', minutes);
+          }}
+        >
+          {t('focus.startFocusAgain')}
         </Button>
       </Modal>
     </div>
@@ -368,10 +418,10 @@ export function RewardModal({ onBreak }: { onBreak?: (kind: 'shortBreak' | 'long
                 <p className="mb-2 text-sm text-muted">{t('focus.takeBreak')}</p>
                 <div className="grid grid-cols-2 gap-2">
                   <Button variant="white" size="sm" onClick={() => onBreak('shortBreak')}>
-                    {t('focus.break5')}
+                    {t('focus.breakN', { n: state.settings.timer.shortBreak })}
                   </Button>
                   <Button variant="white" size="sm" onClick={() => onBreak('longBreak')}>
-                    {t('focus.break15')}
+                    {t('focus.breakN', { n: state.settings.timer.longBreak })}
                   </Button>
                 </div>
               </div>

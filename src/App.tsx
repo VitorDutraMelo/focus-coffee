@@ -4,7 +4,6 @@ import { AppIcon, Wordmark } from './art/Brand';
 import { AchievementBadge } from './art/illustrations';
 import { BottomNav, SideNav } from './components/Nav';
 import { Button, Modal, ToastProvider } from './components/ui';
-import { BREAK_MINUTES } from './domain/economy';
 import { detectLocale, I18nProvider, useI18n } from './i18n';
 import { newId } from './lib/id';
 import { registerServiceWorker } from './lib/pwa';
@@ -59,7 +58,7 @@ function LocalizedApp() {
 
 function Shell() {
   const { route, params } = useLocation();
-  const { act } = useGame();
+  const { act, state } = useGame();
   return (
     <div className="flex min-h-dvh">
       <SideNav active={route} />
@@ -71,7 +70,7 @@ function Shell() {
             {route === 'focus' && <Focus taskParam={params.get('task')} />}
             {route === 'shop' && <Shop />}
             {route === 'profile' && <Profile section={params.get('section')} />}
-            {route === 'settings' && <Settings />}
+            {route === 'settings' && <Settings section={params.get('section')} />}
             {route === 'goals' && <Goals />}
             {route === 'missions' && <Missions />}
             {route === 'customize' && <Customize />}
@@ -83,7 +82,7 @@ function Shell() {
         onBreak={(kind) => {
           unlockAudio();
           act({ type: 'dismissReward' });
-          act({ type: 'startTimer', id: newId('s'), kind, minutes: BREAK_MINUTES[kind], taskId: null });
+          act({ type: 'startTimer', id: newId('s'), kind, minutes: kind === 'shortBreak' ? state.settings.timer.shortBreak : state.settings.timer.longBreak, taskId: null, mode: state.settings.lastMode });
           navigate('focus');
         }}
       />

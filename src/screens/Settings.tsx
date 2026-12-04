@@ -1,9 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '../art/Barista';
 import { IconBack, IconCheck, IconDownload, IconGlobe, IconRefresh, IconSound, IconUpload, IconBell } from '../art/icons';
 import { AppIcon } from '../art/Brand';
 import { Button, Card, ConfirmModal, Modal, Toggle, useToast } from '../components/ui';
 import { createInitialState } from '../domain/game';
+import { CHIMES, LIMITS, type TimerPrefs } from '../domain/timerModes';
+import { isNative } from '../lib/platform';
 import type { CharacterId, GameState, ThemePref } from '../domain/types';
 import { AmbientPanel } from '../components/AmbientPanel';
 import { LOCALES, useI18n } from '../i18n';
@@ -37,7 +39,7 @@ function ThemeSwatch({ kind }: { kind: ThemePref }) {
 }
 export const APP_VERSION = '1.1.0';
 
-export function Settings() {
+export function Settings({ section }: { section?: string | null }) {
   const { state, act, replaceState } = useGame();
   const { t } = useI18n();
   const toast = useToast();
@@ -80,6 +82,15 @@ export function Settings() {
       if (fileRef.current) fileRef.current.value = '';
     }
   };
+
+  const timerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (section === 'timer') timerRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [section]);
+  const tp = state.settings.timer;
+  const setTimer = (patch: Partial<TimerPrefs>) => act({ type: 'updateSettings', patch: { timer: { ...tp, ...patch } } });
+  const np = state.settings.notify;
+  const setNotify = (patch: Partial<typeof np>) => act({ type: 'updateSettings', patch: { notify: { ...np, ...patch } } });
 
   const toggleNotifications = async (on: boolean) => {
     setNotifyMsg(null);
@@ -152,7 +163,7 @@ export function Settings() {
                 className="mr-2 text-sm font-semibold text-blue"
                 onClick={() => {
                   unlockAudio();
-                  playChime('complete');
+                  playChime(state.settings.chime);
                 }}
               >
                 {t('settings.testSound')}
@@ -166,8 +177,72 @@ export function Settings() {
                 label={t('settings.notifications')}
               />
             </Row>
+            {state.settings.notifications && (
+              <div className="grid gap-3 p-4 pl-[4.25rem]">
+                <Toggle checked={np.session} onChange={(v) => setNotify({ session: v })} label={t('settings.notifySession')} />
+                <Toggle checked={np.break} onChange={(v) => setNotify({ break: v })} label={t('settings.notifyBreak')} />
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="font-display font-semibold">{t('settings.notifyDaily')}</div>
+                    <div className="text-sm text-muted">{t('settings.notifyDailyHint')}</div>
+                  </div>
+                  <input
+                    type="time"
+                    value={np.daily ?? ''}
+                    onChange={(e) => setNotify({ daily: e.target.value || null })}
+                    aria-label={t('settings.notifyDaily')}
+                    className="h-10 rounded-full bg-cream px-3 font-display outline-none"
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="font-display font-semibold">{t('settings.notifyGoal')}</div>
+                    <div className="text-sm text-muted">{t('settings.notifyGoalHint')}</div>
+                  </div>
+                  <Toggle checked={np.goal} onChange={(v) => setNotify({ goal: v })} label={t('settings.notifyGoal')} />
+                </div>
+                {!isNative() && <p className="rounded-2xl bg-butter p-3 text-xs text-ink">{t('settings.notifyNativeOnly')}</p>}
+              </div>
+            )}
           </Card>
         </Section>
+
+        <section ref={timerRef} className="mt-6 scroll-mt-6">
+          <h2 className="mb-2 px-1 font-display text-lg font-semibold text-muted">{t('settings.timerSection')}</h2>
+          <Card className="grid gap-3 p-5">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <NumberField label={t('settings.pomodoroFocus')} value={tp.pomodoroFocus} range={LIMITS.focus} onCommit={(v) => setTimer({ pomodoroFocus: v })} />
+              <NumberField label={t('settings.shortBreak')} value={tp.shortBreak} range={LIMITS.break} onCommit={(v) => setTimer({ shortBreak: v })} />
+              <NumberField label={t('settings.longBreak')} value={tp.longBreak} range={LIMITS.break} onCommit={(v) => setTimer({ longBreak: v })} />
+              <NumberField label={t('settings.longEvery')} value={tp.longEvery} range={LIMITS.longEvery} onCommit={(v) => setTimer({ longEvery: v })} />
+              <NumberField label={t('settings.deepMinutes')} value={tp.deepMinutes} range={LIMITS.deep} onCommit={(v) => setTimer({ deepMinutes: v })} />
+            </div>
+            <Toggle checked={tp.autoBreak} onChange={(v) => setTimer({ autoBreak: v })} label={t('focus.autoBreak')} />
+            <Toggle checked={tp.autoFocus} onChange={(v) => setTimer({ autoFocus: v })} label={t('focus.autoFocus')} />
+            <p className="text-xs text-muted">{t('focus.autoHint')}</p>
+            <div>
+              <div className="mb-2 font-display font-semibold">{t('settings.chime')}</div>
+              <div className="flex flex-wrap gap-2">
+                {CHIMES.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-pressed={state.settings.chime === c}
+                    onClick={() => {
+                      unlockAudio();
+                      playChime(c);
+                      act({ type: 'updateSettings', patch: { chime: c } });
+                    }}
+                    className={`inline-flex h-10 items-center gap-2 rounded-full px-4 font-display text-sm font-medium ${state.settings.chime === c ? 'bg-blue text-white' : 'bg-cream'}`}
+                  >
+                    <IconSound size={16} />
+                    {t(`settings.chimes.${c}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </Card>
+        </section>
 
         <Section title={t('settings.appearance')}>
           <Card className="p-4">
@@ -309,6 +384,38 @@ function Row({ icon, title, hint, children }: { icon: React.ReactNode; title: st
       </div>
       <div className="flex shrink-0 items-center">{children}</div>
     </div>
+  );
+}
+
+/** Integer input that clamps and saves when editing ends. */
+function NumberField({ label, value, range, onCommit }: { label: string; value: number; range: readonly [number, number]; onCommit: (v: number) => void }) {
+  const [text, setText] = useState(String(value));
+  const [last, setLast] = useState(value);
+  if (last !== value) {
+    setLast(value);
+    setText(String(value));
+  }
+  const commit = () => {
+    const n = Math.round(Number(text));
+    const v = Number.isFinite(n) ? Math.min(range[1], Math.max(range[0], n)) : value;
+    setText(String(v));
+    if (v !== value) onCommit(v);
+  };
+  return (
+    <label className="grid gap-1">
+      <span className="text-xs font-medium leading-tight text-muted">{label}</span>
+      <input
+        type="number"
+        inputMode="numeric"
+        min={range[0]}
+        max={range[1]}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === 'Enter' && commit()}
+        className="h-11 rounded-2xl bg-cream px-3 font-display text-lg outline-none focus:ring-2 focus:ring-blue"
+      />
+    </label>
   );
 }
 

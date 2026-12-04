@@ -121,6 +121,11 @@ export interface Settings {
   ambient: AmbientId;
   /** Ambient volume, 0–1, independent from the effects chime. Since schema v2. */
   ambientVolume: number;
+  /** V1.1 (schema v3): timer intervals, notification choices and completion sound. */
+  timer: import('./timerModes').TimerPrefs;
+  notify: import('./timerModes').NotifyPrefs;
+  chime: import('./timerModes').ChimeId;
+  lastMode: TimerMode;
 }
 
 export interface Task {
@@ -150,6 +155,14 @@ export interface ActiveTimer {
   /** Total ms spent paused in previous (already resumed) pauses. */
   pausedTotalMs: number;
   taskId: string | null;
+  /** V1.1: timer mode and position in an automatic cycle (all optional for old data). */
+  mode?: TimerMode;
+  /** Focus sessions completed in the current cycle before this timer. */
+  cycle?: number;
+  /** For breaks: the focus length to resume with. */
+  focusLength?: number;
+  /** Links the timers of one automatic cycle (ids are `${root}~${n}`). */
+  chain?: number;
 }
 
 export interface SessionRecord {

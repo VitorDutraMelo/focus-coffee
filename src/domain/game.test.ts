@@ -84,7 +84,8 @@ describe('focus sessions', () => {
     const fresh = onboarded();
     expect(reduce(fresh, { type: 'startTimer', id: 'x', kind: 'focus', minutes: 3, taskId: null, now: T0 }).error).toBe('invalidDuration');
     expect(reduce(fresh, { type: 'startTimer', id: 'x', kind: 'focus', minutes: 181, taskId: null, now: T0 }).error).toBe('invalidDuration');
-    expect(reduce(fresh, { type: 'startTimer', id: 'x', kind: 'shortBreak', minutes: 25, taskId: null, now: T0 }).error).toBe('invalidDuration');
+    // V1.1: break lengths are configurable (1–60 min) but still bounded.
+    expect(reduce(fresh, { type: 'startTimer', id: 'x', kind: 'shortBreak', minutes: 61, taskId: null, now: T0 }).error).toBe('invalidDuration');
     expect(reduce(fresh, { type: 'startTimer', id: 'x', kind: 'focus', minutes: 42, taskId: null, now: T0 }).error).toBeUndefined();
   });
 

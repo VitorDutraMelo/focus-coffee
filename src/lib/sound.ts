@@ -18,18 +18,27 @@ export function unlockAudio(): void {
   if (c && c.state === 'suspended') void c.resume().catch(() => undefined);
 }
 
-export function playChime(kind: 'complete' | 'coin' = 'complete'): void {
+/** Completion sounds (all synthesised): note sequences and waveform. */
+export const CHIME_NOTES: Record<string, { notes: number[]; type: OscillatorType; gap: number }> = {
+  bell: { notes: [659.25, 783.99, 1046.5, 1318.5], type: 'sine', gap: 0.16 },
+  soft: { notes: [523.25, 659.25, 783.99], type: 'triangle', gap: 0.24 },
+  bright: { notes: [880, 1174.66, 1318.5, 1760], type: 'sine', gap: 0.1 },
+  coin: { notes: [1318.5, 1760], type: 'sine', gap: 0.16 },
+};
+
+export function playChime(kind: 'complete' | 'coin' | 'bell' | 'soft' | 'bright' = 'complete'): void {
   const c = getCtx();
   if (!c) return;
   if (c.state === 'suspended') void c.resume().catch(() => undefined);
-  const notes = kind === 'complete' ? [659.25, 783.99, 1046.5, 1318.5] : [1318.5, 1760];
+  const spec = CHIME_NOTES[kind === 'complete' ? 'bell' : kind];
+  const notes = spec.notes;
   const start = c.currentTime + 0.02;
   notes.forEach((freq, i) => {
     const osc = c.createOscillator();
     const gain = c.createGain();
-    osc.type = 'sine';
+    osc.type = spec.type;
     osc.frequency.value = freq;
-    const t = start + i * 0.16;
+    const t = start + i * spec.gap;
     gain.gain.setValueAtTime(0.0001, t);
     gain.gain.exponentialRampToValueAtTime(0.28, t + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);

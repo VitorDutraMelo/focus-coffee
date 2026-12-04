@@ -8,9 +8,10 @@ import { cafeStage } from './evolution';
 import { defaultGoals, goalCelebrations, isValidGoal } from './goals';
 import { activeMissions, nextCollectible } from './missions';
 import { dayKey } from './stats';
-import { coinsForMinutes, isValidCustomMinutes, levelFromXp, PRESET_MINUTES, BREAK_MINUTES, xpForMinutes } from './economy';
+import { coinsForMinutes, isValidCustomMinutes, levelFromXp, PRESET_MINUTES, xpForMinutes } from './economy';
+import { AUTO_FOCUS_GRACE_MS, CHIMES, DEFAULT_NOTIFY, DEFAULT_TIMER, LIMITS, MODES, nextInCycle, sanitizeNotifyPrefs, sanitizeTimerPrefs } from './timerModes';
 import { currentStreak } from './stats';
-import { createTimer, isFinished, pauseTimer, resumeTimer } from './timer';
+import { endsAt, createTimer, isFinished, pauseTimer, resumeTimer } from './timer';
 import type {
   AvatarStyle,
   CharacterId,
@@ -24,13 +25,14 @@ import type {
   TaskCategory,
   TaskPriority,
   TimerKind,
+  TimerMode,
 } from './types';
 
 export function createInitialState(locale: Locale = 'en-GB', now = Date.now()): GameState {
   return {
     onboarded: false,
     profile: { name: '', cafeName: '', characterId: 'mia', createdAt: now, style: null, pet: defaultPet() },
-    settings: { locale, sound: true, notifications: false, theme: 'system', ambient: 'off', ambientVolume: 0.6 },
+    settings: { locale, sound: true, notifications: false, theme: 'system', ambient: 'off', ambientVolume: 0.6, timer: { ...DEFAULT_TIMER }, notify: { ...DEFAULT_NOTIFY }, chime: 'bell', lastMode: 'classic' },
     xp: 0,
     wallet: { balance: 0, totalEarned: 0, totalSpent: 0 },
     transactions: [],
@@ -62,7 +64,7 @@ export type Action =
   | { type: 'restartOnboarding' }
   | { type: 'updateProfile'; name?: string; cafeName?: string; characterId?: CharacterId }
   | { type: 'updateSettings'; patch: Partial<Settings> }
-  | { type: 'startTimer'; id: string; kind: TimerKind; minutes: number; taskId: string | null; now: number }
+  | { type: 'startTimer'; id: string; kind: TimerKind; minutes: number; taskId: string | null; mode?: TimerMode; now: number }
   | { type: 'pauseTimer'; now: number }
   | { type: 'resumeTimer'; now: number }
   | { type: 'cancelTimer'; now: number }
@@ -99,8 +101,8 @@ export type GameError =
   | 'invalidStyle';
 
 function isValidTimer(kind: TimerKind, minutes: number): boolean {
-  if (kind === 'shortBreak') return minutes === BREAK_MINUTES.shortBreak;
-  if (kind === 'longBreak') return minutes === BREAK_MINUTES.longBreak;
+  // Breaks are configurable (V1.1) but never pay anything.
+  if (kind !== 'focus') return Number.isInteger(minutes) && minutes >= LIMITS.break[0] && minutes <= LIMITS.break[1];
   return (PRESET_MINUTES as readonly number[]).includes(minutes) || isValidCustomMinutes(minutes);
 }
 
@@ -115,6 +117,10 @@ export function sanitizeSettings(s: Settings): Settings {
     theme: THEMES.includes(s.theme) ? s.theme : 'system',
     ambient: AMBIENTS.includes(s.ambient) ? s.ambient : 'off',
     ambientVolume: Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.6,
+    timer: sanitizeTimerPrefs(s.timer),
+    notify: sanitizeNotifyPrefs(s.notify),
+    chime: CHIMES.includes(s.chime) ? s.chime : 'bell',
+    lastMode: MODES.includes(s.lastMode) ? s.lastMode : 'classic',
   };
 }
 
@@ -149,6 +155,7 @@ function completeTimer(state: GameState, now: number): GameState {
     coins,
     xp,
     ...(category ? { category } : {}),
+    ...(t.mode ? { mode: t.mode } : {}),
   };
 
   let next: GameState = { ...state, activeTimer: null, sessions: [...state.sessions, record] };
@@ -222,7 +229,10 @@ export function reduce(state: GameState, action: Action): ActionResult {
       if (state.activeTimer) return { state, error: 'timerRunning' };
       if (!isValidTimer(action.kind, action.minutes)) return { state, error: 'invalidDuration' };
       const taskId = action.kind === 'focus' && action.taskId && state.tasks.some((t) => t.id === action.taskId) ? action.taskId : null;
-      return { state: { ...state, activeTimer: createTimer(action.id, action.kind, action.minutes, action.now, taskId) } };
+      const mode = action.mode && MODES.includes(action.mode) ? action.mode : 'classic';
+      const timer = { ...createTimer(action.id, action.kind, action.minutes, action.now, taskId), mode, cycle: 0 };
+      const settings = action.kind === 'focus' ? { ...state.settings, lastMode: mode } : state.settings;
+      return { state: { ...state, settings, activeTimer: timer } };
     }
     case 'pauseTimer':
       if (!state.activeTimer) return { state };
@@ -248,9 +258,33 @@ export function reduce(state: GameState, action: Action): ActionResult {
       return { state: { ...state, activeTimer: null, sessions: [...state.sessions, record] } };
     }
     case 'tick': {
-      const t = state.activeTimer;
-      if (!t || t.pausedAt !== null || !isFinished(t, action.now)) return { state };
-      return { state: completeTimer(state, action.now) };
+      // Reconcile from timestamps: finish every timer that has ended by `now`, chaining
+      // automatic cycle steps from the exact end time of the previous one.
+      let s = state;
+      for (let guard = 0; guard < 4; guard++) {
+        const t = s.activeTimer;
+        if (!t || t.pausedAt !== null || !isFinished(t, action.now)) break;
+        const end = endsAt(t)!;
+        s = completeTimer(s, action.now);
+        const step = nextInCycle(t, s.settings.timer);
+        if (!step) break;
+        // Paid focus never starts unattended: only chain it if the break just ended.
+        if (step.kind === 'focus' && action.now - end > AUTO_FOCUS_GRACE_MS) break;
+        const chain = (t.chain ?? 0) + 1;
+        const root = t.id.split('~')[0];
+        const taskId = t.taskId && s.tasks.some((x) => x.id === t.taskId && !x.done) ? t.taskId : null;
+        s = {
+          ...s,
+          activeTimer: {
+            ...createTimer(`${root}~${chain}`, step.kind, step.minutes, end, taskId),
+            mode: t.mode ?? 'classic',
+            cycle: step.cycle,
+            chain,
+            ...(step.kind !== 'focus' ? { focusLength: t.kind === 'focus' ? t.minutes : t.focusLength } : {}),
+          },
+        };
+      }
+      return { state: s };
     }
     case 'dismissReward':
       return { state: { ...state, pendingReward: null } };

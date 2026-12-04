@@ -77,9 +77,11 @@ export function GameProvider({ children, fallback }: { children: ReactNode; fall
 
   const onTimerCompleted = useCallback((kind: TimerKind, s: GameState) => {
     const locale = s.settings.locale;
-    if (s.settings.sound) playChime('complete');
-    if (kind !== 'focus') setFinishedBreak(kind);
-    if (s.settings.notifications && typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+    if (s.settings.sound) playChime(s.settings.chime);
+    // With an automatic cycle the next timer is already running: no "break over" dialog.
+    if (kind !== 'focus' && !s.activeTimer) setFinishedBreak(kind);
+    const wanted = kind === 'focus' ? s.settings.notify.session : s.settings.notify.break;
+    if (s.settings.notifications && wanted && typeof document !== 'undefined' && document.visibilityState === 'hidden') {
       void showNotification(
         translate(locale, 'focus.notifyTitle'),
         translate(locale, kind === 'focus' ? 'focus.notifyFocus' : 'focus.notifyBreak'),
@@ -98,7 +100,7 @@ export function GameProvider({ children, fallback }: { children: ReactNode; fall
         setState(result.state);
         setNow(t);
         persist();
-        const finished = prev.activeTimer && !result.state.activeTimer && action.type === 'tick';
+        const finished = prev.activeTimer && result.state.activeTimer?.id !== prev.activeTimer.id && action.type === 'tick';
         if (finished && prev.activeTimer) onTimerCompleted(prev.activeTimer.kind, result.state);
       }
       return result.error;
