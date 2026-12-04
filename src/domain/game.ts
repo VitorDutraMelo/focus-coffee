@@ -1,0 +1,278 @@
+// Pure game reducer. Every state change goes through `reduce`, which receives the
+// current time in the action so it is deterministic and easy to test.
+
+import { CATALOG, STARTER_EQUIPPED, STARTER_OWNED, getItem } from './catalog';
+import { evaluateAchievements } from './achievements';
+import { coinsForMinutes, isValidCustomMinutes, levelFromXp, PRESET_MINUTES, BREAK_MINUTES, xpForMinutes } from './economy';
+import { currentStreak } from './stats';
+import { createTimer, isFinished, pauseTimer, resumeTimer } from './timer';
+import type {
+  CharacterId,
+  GameState,
+  Locale,
+  SessionRecord,
+  Settings,
+  Task,
+  TaskCategory,
+  TaskPriority,
+  TimerKind,
+} from './types';
+
+export function createInitialState(locale: Locale = 'en-GB', now = Date.now()): GameState {
+  return {
+    onboarded: false,
+    profile: { name: '', cafeName: '', characterId: 'mia', createdAt: now },
+    settings: { locale, sound: true, notifications: false },
+    xp: 0,
+    wallet: { balance: 0, totalEarned: 0, totalSpent: 0 },
+    transactions: [],
+    cafe: { owned: [...STARTER_OWNED], equipped: { ...STARTER_EQUIPPED } },
+    tasks: [],
+    sessions: [],
+    activeTimer: null,
+    achievements: {},
+    bestStreak: 0,
+    pendingReward: null,
+    pendingAchievements: [],
+  };
+}
+
+export interface TaskInput {
+  title: string;
+  category: TaskCategory;
+  priority: TaskPriority;
+  dueDate: string | null;
+}
+
+export type Action =
+  | { type: 'onboard'; name: string; cafeName: string; characterId: CharacterId; locale: Locale; now: number }
+  | { type: 'restartOnboarding' }
+  | { type: 'updateProfile'; name?: string; cafeName?: string; characterId?: CharacterId }
+  | { type: 'updateSettings'; patch: Partial<Settings> }
+  | { type: 'startTimer'; id: string; kind: TimerKind; minutes: number; taskId: string | null; now: number }
+  | { type: 'pauseTimer'; now: number }
+  | { type: 'resumeTimer'; now: number }
+  | { type: 'cancelTimer'; now: number }
+  | { type: 'tick'; now: number }
+  | { type: 'dismissReward' }
+  | { type: 'dismissAchievement' }
+  | { type: 'addTask'; id: string; input: TaskInput; now: number }
+  | { type: 'updateTask'; id: string; input: Partial<TaskInput> }
+  | { type: 'toggleTask'; id: string; now: number }
+  | { type: 'deleteTask'; id: string }
+  | { type: 'buyItem'; itemId: string; now: number; txId: string }
+  | { type: 'equipItem'; itemId: string };
+
+export type ActionResult = { state: GameState; error?: GameError };
+
+export type GameError =
+  | 'insufficientFunds'
+  | 'alreadyOwned'
+  | 'unknownItem'
+  | 'notOwned'
+  | 'timerRunning'
+  | 'invalidDuration'
+  | 'invalidTask';
+
+function isValidTimer(kind: TimerKind, minutes: number): boolean {
+  if (kind === 'shortBreak') return minutes === BREAK_MINUTES.shortBreak;
+  if (kind === 'longBreak') return minutes === BREAK_MINUTES.longBreak;
+  return (PRESET_MINUTES as readonly number[]).includes(minutes) || isValidCustomMinutes(minutes);
+}
+
+function cleanTitle(title: string): string {
+  return title.trim().slice(0, 120);
+}
+
+/**
+ * Finalises a finished timer: records the session and, for focus sessions, credits
+ * coins/XP exactly once. A session id that already has a record is never paid again.
+ */
+function completeTimer(state: GameState, now: number): GameState {
+  const t = state.activeTimer;
+  if (!t) return state;
+  const alreadyPaid =
+    state.sessions.some((s) => s.id === t.id) || state.transactions.some((tx) => tx.refId === t.id);
+  if (alreadyPaid) return { ...state, activeTimer: null };
+
+  const endedAt = t.startedAt + t.pausedTotalMs + t.minutes * 60_000;
+  const isFocus = t.kind === 'focus';
+  const coins = isFocus ? coinsForMinutes(t.minutes) : 0;
+  const xp = isFocus ? xpForMinutes(t.minutes) : 0;
+  const record: SessionRecord = {
+    id: t.id,
+    kind: t.kind,
+    minutes: t.minutes,
+    startedAt: t.startedAt,
+    endedAt: Math.min(endedAt, now),
+    status: 'completed',
+    taskId: t.taskId,
+    coins,
+    xp,
+  };
+
+  let next: GameState = { ...state, activeTimer: null, sessions: [...state.sessions, record] };
+  if (isFocus) {
+    const before = levelFromXp(state.xp).level;
+    const after = levelFromXp(state.xp + xp).level;
+    next = {
+      ...next,
+      xp: state.xp + xp,
+      wallet: {
+        ...state.wallet,
+        balance: state.wallet.balance + coins,
+        totalEarned: state.wallet.totalEarned + coins,
+      },
+      transactions:
+        coins > 0
+          ? [...state.transactions, { id: `tx-${t.id}`, type: 'earn', amount: coins, reason: 'session', refId: t.id, at: now }]
+          : state.transactions,
+      tasks: t.taskId
+        ? state.tasks.map((task) => (task.id === t.taskId ? { ...task, focusMinutes: task.focusMinutes + t.minutes } : task))
+        : state.tasks,
+      pendingReward: { sessionId: t.id, coins, xp, leveledUpTo: after > before ? after : null },
+    };
+    next = { ...next, bestStreak: Math.max(next.bestStreak, currentStreak(next.sessions, now)) };
+    next = evaluateAchievements(next, now);
+  }
+  return next;
+}
+
+export function reduce(state: GameState, action: Action): ActionResult {
+  switch (action.type) {
+    case 'onboard': {
+      const name = action.name.trim().slice(0, 30);
+      const cafeName = action.cafeName.trim().slice(0, 40);
+      if (!name || !cafeName) return { state };
+      return {
+        state: {
+          ...state,
+          onboarded: true,
+          profile: { ...state.profile, name, cafeName, characterId: action.characterId },
+          settings: { ...state.settings, locale: action.locale },
+        },
+      };
+    }
+    case 'restartOnboarding':
+      return { state: { ...state, onboarded: false } };
+    case 'updateProfile': {
+      const profile = { ...state.profile };
+      if (action.name !== undefined && action.name.trim()) profile.name = action.name.trim().slice(0, 30);
+      if (action.cafeName !== undefined && action.cafeName.trim()) profile.cafeName = action.cafeName.trim().slice(0, 40);
+      if (action.characterId) profile.characterId = action.characterId;
+      return { state: { ...state, profile } };
+    }
+    case 'updateSettings':
+      return { state: { ...state, settings: { ...state.settings, ...action.patch } } };
+
+    case 'startTimer': {
+      if (state.activeTimer) return { state, error: 'timerRunning' };
+      if (!isValidTimer(action.kind, action.minutes)) return { state, error: 'invalidDuration' };
+      const taskId = action.kind === 'focus' && action.taskId && state.tasks.some((t) => t.id === action.taskId) ? action.taskId : null;
+      return { state: { ...state, activeTimer: createTimer(action.id, action.kind, action.minutes, action.now, taskId) } };
+    }
+    case 'pauseTimer':
+      if (!state.activeTimer) return { state };
+      return { state: { ...state, activeTimer: pauseTimer(state.activeTimer, action.now) } };
+    case 'resumeTimer':
+      if (!state.activeTimer) return { state };
+      return { state: { ...state, activeTimer: resumeTimer(state.activeTimer, action.now) } };
+    case 'cancelTimer': {
+      const t = state.activeTimer;
+      if (!t) return { state };
+      // Cancelled sessions are logged for history but never rewarded.
+      const record: SessionRecord = {
+        id: t.id,
+        kind: t.kind,
+        minutes: t.minutes,
+        startedAt: t.startedAt,
+        endedAt: action.now,
+        status: 'cancelled',
+        taskId: t.taskId,
+        coins: 0,
+        xp: 0,
+      };
+      return { state: { ...state, activeTimer: null, sessions: [...state.sessions, record] } };
+    }
+    case 'tick': {
+      const t = state.activeTimer;
+      if (!t || t.pausedAt !== null || !isFinished(t, action.now)) return { state };
+      return { state: completeTimer(state, action.now) };
+    }
+    case 'dismissReward':
+      return { state: { ...state, pendingReward: null } };
+    case 'dismissAchievement':
+      return { state: { ...state, pendingAchievements: state.pendingAchievements.slice(1) } };
+
+    case 'addTask': {
+      const title = cleanTitle(action.input.title);
+      if (!title) return { state, error: 'invalidTask' };
+      const task: Task = {
+        id: action.id,
+        title,
+        category: action.input.category,
+        priority: action.input.priority,
+        dueDate: action.input.dueDate || null,
+        done: false,
+        createdAt: action.now,
+        completedAt: null,
+        focusMinutes: 0,
+      };
+      return { state: { ...state, tasks: [task, ...state.tasks] } };
+    }
+    case 'updateTask': {
+      const patch = { ...action.input };
+      if (patch.title !== undefined) {
+        patch.title = cleanTitle(patch.title);
+        if (!patch.title) return { state, error: 'invalidTask' };
+      }
+      if (patch.dueDate === '') patch.dueDate = null;
+      return { state: { ...state, tasks: state.tasks.map((t) => (t.id === action.id ? { ...t, ...patch } : t)) } };
+    }
+    case 'toggleTask': {
+      // Completing tasks never pays coins in V1 (prevents create/complete farming).
+      const tasks = state.tasks.map((t) =>
+        t.id === action.id ? { ...t, done: !t.done, completedAt: t.done ? null : action.now } : t,
+      );
+      return { state: evaluateAchievements({ ...state, tasks }, action.now) };
+    }
+    case 'deleteTask': {
+      const activeTimer =
+        state.activeTimer && state.activeTimer.taskId === action.id ? { ...state.activeTimer, taskId: null } : state.activeTimer;
+      return { state: { ...state, activeTimer, tasks: state.tasks.filter((t) => t.id !== action.id) } };
+    }
+
+    case 'buyItem': {
+      const item = getItem(action.itemId);
+      if (!item) return { state, error: 'unknownItem' };
+      if (state.cafe.owned.includes(item.id)) return { state, error: 'alreadyOwned' };
+      if (state.wallet.balance < item.price) return { state, error: 'insufficientFunds' };
+      const next: GameState = {
+        ...state,
+        wallet: {
+          ...state.wallet,
+          balance: state.wallet.balance - item.price,
+          totalSpent: state.wallet.totalSpent + item.price,
+        },
+        transactions: [
+          ...state.transactions,
+          { id: action.txId, type: 'spend', amount: item.price, reason: 'purchase', refId: item.id, at: action.now },
+        ],
+        // Buying equips the item straight away; the replaced one stays in the inventory.
+        cafe: {
+          owned: [...state.cafe.owned, item.id],
+          equipped: { ...state.cafe.equipped, [item.category]: item.id },
+        },
+      };
+      return { state: evaluateAchievements(next, action.now) };
+    }
+    case 'equipItem': {
+      const item = getItem(action.itemId);
+      if (!item) return { state, error: 'unknownItem' };
+      if (!state.cafe.owned.includes(item.id)) return { state, error: 'notOwned' };
+      return { state: { ...state, cafe: { ...state.cafe, equipped: { ...state.cafe.equipped, [item.category]: item.id } } } };
+    }
+  }
+}
+
+export const ALL_ITEM_IDS = new Set(CATALOG.map((i) => i.id));

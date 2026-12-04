@@ -1,0 +1,285 @@
+import { AnimatePresence, motion } from 'framer-motion';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { Coin } from '../art/Brand';
+import { IconClose } from '../art/icons';
+import { useI18n } from '../i18n';
+
+type Variant = 'yellow' | 'blue' | 'white' | 'ghost' | 'danger' | 'purple';
+
+const VARIANTS: Record<Variant, string> = {
+  yellow:
+    'bg-gradient-to-b from-[#FFD45E] to-[#FFC02A] text-ink shadow-[var(--shadow-button)] active:translate-y-[3px] active:shadow-[0_2px_0_0_#e8a91e]',
+  blue: 'bg-gradient-to-b from-[#3DA2FF] to-[#1A8CFF] text-white shadow-[var(--shadow-button-blue)] active:translate-y-[2px] active:shadow-[0_2px_0_0_#0f6ed1]',
+  purple: 'bg-purple text-white shadow-[0_4px_0_0_#5e40d8] active:translate-y-[2px] active:shadow-[0_2px_0_0_#5e40d8]',
+  white: 'bg-white text-ink shadow-soft active:translate-y-[1px]',
+  ghost: 'bg-transparent text-muted hover:bg-black/5',
+  danger: 'bg-coral text-white shadow-[0_4px_0_0_#c94643] active:translate-y-[2px] active:shadow-[0_2px_0_0_#c94643]',
+};
+
+export function Button({
+  variant = 'yellow',
+  size = 'md',
+  className = '',
+  children,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg' | 'xl' }) {
+  const sizes = {
+    sm: 'h-9 px-4 text-sm rounded-full',
+    md: 'h-12 px-6 text-base rounded-full',
+    lg: 'h-14 px-8 text-lg rounded-full',
+    xl: 'h-16 px-10 text-2xl rounded-full',
+  };
+  return (
+    <button
+      type="button"
+      className={`inline-flex select-none items-center justify-center gap-2 font-display font-semibold transition-all duration-100 disabled:opacity-50 disabled:active:translate-y-0 ${sizes[size]} ${VARIANTS[variant]} ${className}`}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function Card({ className = '', children, ...rest }: { className?: string; children: ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div className={`rounded-3xl bg-white shadow-card ${className}`} {...rest}>
+      {children}
+    </div>
+  );
+}
+
+export function CoinPill({ amount, className = '', onPlus }: { amount: number; className?: string; onPlus?: () => void }) {
+  const { formatNumber } = useI18n();
+  const prev = useRef(amount);
+  const [bump, setBump] = useState(0);
+  useEffect(() => {
+    if (amount !== prev.current) {
+      prev.current = amount;
+      setBump((b) => b + 1);
+    }
+  }, [amount]);
+  return (
+    <motion.span
+      key={bump}
+      initial={bump ? { scale: 1.15 } : false}
+      animate={{ scale: 1 }}
+      className={`inline-flex h-10 items-center gap-1.5 rounded-full bg-white pl-1.5 pr-1.5 font-display text-lg font-bold text-ink shadow-soft ${className}`}
+    >
+      <Coin size={28} />
+      <span className="tabular px-0.5">{formatNumber(amount)}</span>
+      {onPlus && (
+        <button type="button" onClick={onPlus} className="grid size-7 place-items-center rounded-full bg-purple text-white" aria-label="+">
+          <span className="text-lg leading-none">+</span>
+        </button>
+      )}
+    </motion.span>
+  );
+}
+
+export function ProgressBar({ value, color = 'bg-purple', className = '', track = 'bg-black/10' }: { value: number; color?: string; className?: string; track?: string }) {
+  return (
+    <div className={`h-2.5 overflow-hidden rounded-full ${track} ${className}`}>
+      <motion.div
+        className={`h-full rounded-full ${color}`}
+        initial={false}
+        animate={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }}
+        transition={{ type: 'spring', stiffness: 120, damping: 20 }}
+      />
+    </div>
+  );
+}
+
+export function Chip({
+  active,
+  onClick,
+  children,
+  className = '',
+  activeClass = 'bg-blue text-white shadow-[0_3px_0_0_#0f6ed1]',
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+  className?: string;
+  activeClass?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 font-display text-[15px] font-medium transition-colors ${
+        active ? activeClass : 'bg-white text-ink shadow-soft hover:bg-cream'
+      } ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${checked ? 'bg-green-dark' : 'bg-black/15'}`}
+    >
+      <motion.span
+        className="absolute top-1 size-6 rounded-full bg-white shadow"
+        initial={false}
+        animate={{ left: checked ? 28 : 4 }}
+        transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+      />
+    </button>
+  );
+}
+
+export function Modal({
+  open,
+  onClose,
+  title,
+  children,
+  dismissable = true,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title?: string;
+  children: ReactNode;
+  dismissable?: boolean;
+}) {
+  const { t } = useI18n();
+  useEffect(() => {
+    if (!open || !dismissable) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, dismissable, onClose]);
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-6"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={dismissable ? onClose : undefined}
+        >
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
+            className="pb-safe relative max-h-[92dvh] w-full overflow-y-auto rounded-t-[32px] bg-cream p-6 shadow-card sm:max-w-md sm:rounded-[32px]"
+            initial={{ y: 60, opacity: 0, scale: 0.98 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: 60, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {(title || dismissable) && (
+              <div className="mb-4 flex items-center justify-between gap-4">
+                {title && <h2 className="font-display text-2xl font-semibold text-ink">{title}</h2>}
+                {dismissable && (
+                  <button type="button" onClick={onClose} className="ml-auto grid size-10 place-items-center rounded-full bg-white text-muted shadow-soft" aria-label={t('common.close')}>
+                    <IconClose size={20} />
+                  </button>
+                )}
+              </div>
+            )}
+            {children}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+export function ConfirmModal({
+  open,
+  title,
+  message,
+  confirmLabel,
+  cancelLabel,
+  danger,
+  onConfirm,
+  onCancel,
+}: {
+  open: boolean;
+  title: string;
+  message?: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  danger?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <Modal open={open} onClose={onCancel} title={title}>
+      {message && <p className="mb-6 text-muted">{message}</p>}
+      <div className="flex gap-3">
+        <Button variant="white" className="flex-1" onClick={onCancel}>
+          {cancelLabel}
+        </Button>
+        <Button variant={danger ? 'danger' : 'yellow'} className="flex-1" onClick={onConfirm}>
+          {confirmLabel}
+        </Button>
+      </div>
+    </Modal>
+  );
+}
+
+/* --------------------------------- toasts --------------------------------- */
+interface Toast {
+  id: number;
+  text: string;
+  icon?: ReactNode;
+  tone?: 'default' | 'error';
+}
+const ToastContext = createContext<(text: string, opts?: { icon?: ReactNode; tone?: 'default' | 'error' }) => void>(() => undefined);
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const push = useCallback((text: string, opts?: { icon?: ReactNode; tone?: 'default' | 'error' }) => {
+    const id = Date.now() + Math.random();
+    setToasts((ts) => [...ts.slice(-2), { id, text, ...opts }]);
+    window.setTimeout(() => setToasts((ts) => ts.filter((t) => t.id !== id)), 3200);
+  }, []);
+  return (
+    <ToastContext.Provider value={push}>
+      {children}
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] flex flex-col items-center gap-2 p-4 pt-[calc(env(safe-area-inset-top)+12px)]" aria-live="polite">
+        <AnimatePresence>
+          {toasts.map((t) => (
+            <motion.div
+              key={t.id}
+              initial={{ y: -30, opacity: 0, scale: 0.95 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ y: -20, opacity: 0 }}
+              className={`flex max-w-sm items-center gap-2 rounded-full px-5 py-3 font-display font-medium shadow-card ${
+                t.tone === 'error' ? 'bg-coral text-white' : 'bg-white text-ink'
+              }`}
+            >
+              {t.icon}
+              {t.text}
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+    </ToastContext.Provider>
+  );
+}
+
+export function useToast() {
+  return useContext(ToastContext);
+}
+
+export function CoinAmount({ n, size = 18, className = '' }: { n: number; size?: number; className?: string }) {
+  const { formatNumber } = useI18n();
+  return (
+    <span className={`inline-flex items-center gap-1 font-display font-bold tabular ${className}`}>
+      <Coin size={size} />
+      {formatNumber(n)}
+    </span>
+  );
+}
