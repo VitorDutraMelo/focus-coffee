@@ -1,0 +1,16 @@
+// Cloudflare Workers Static Assets: serves the Vite build (dist/) as-is.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "focus-coffee",
+  "compatibility_date": "2025-09-01",
+  "build": {
+    // Workers Builds installs dependencies, then `wrangler deploy` runs this first.
+    "command": "npm run build"
+  },
+  "assets": {
+    "directory": "./dist",
+    // Same behaviour as Pages: /index.html redirects to /, which the service worker handles.
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  }
+}

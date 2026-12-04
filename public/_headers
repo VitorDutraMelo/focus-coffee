@@ -1,4 +1,4 @@
-# Cloudflare Pages response headers for Focus Coffee.
+# Cloudflare (Workers Static Assets) response headers for Focus Coffee.
 
 /*
   X-Content-Type-Options: nosniff
