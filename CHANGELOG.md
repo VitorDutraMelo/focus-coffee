@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [1.1.0] — 2026-12-04 — Google Play Edition
+### Added
+- **Cozy experience:** visual polish, living café that follows the time of day, original synthesised ambient sounds, dark mode.
+- **Gamification:** daily/weekly goals with rest days and monthly calendar; daily and weekly missions with anti-farming rules; collectibles; 5 café evolution stages with celebrations; shop expanded to 60+ items in 13 categories with search, theme filters, inventory and level locks; barista and Mocha customisation; 29 achievements.
+- **Productivity:** Pomodoro, Deep Focus and custom modes; automatic focus/break cycles reconciled from timestamps (a paid session never runs unattended); configurable break lengths; three chimes; per-type notification choices; statistics screen with charts, productive hours, categories and a 12-week calendar.
+- **Backups v2:** app version and summary in the file, preview before import, safety copies you can restore, automatic pruning; crash screen with recovery.
+- **Android app (Capacitor 9):** `com.focuscoffee.app`, targetSdk 36, versionCode 10100; local notifications (session end, break end, daily reminder, goal reminder) with permission asked only when enabled; precise-alarm hint; back button handling; edge-to-edge system bars; splash; adaptive + themed launcher icon; backups through the share sheet; CI that builds and verifies debug APK, release AAB and release APK.
+- **Google Play material:** 512 icon, feature graphics, 8 real screenshots per language, pt-BR and en-GB listings, public privacy policy and terms (`/legal/`), Data safety and content-rating guides.
+
+### Changed
+- Data schema v3 (additive migrations from v1 and v2; nothing a user earned is removed).
+- Breaks can be 1–60 min.
+
+### Fixed
+- The service worker no longer stores other pages of the site (e.g. the privacy policy) as the offline app shell.
+
 ## [1.0.0] — 2026-12-04
 ### Added
 - First release of Focus Coffee.
