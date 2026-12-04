@@ -15,7 +15,9 @@
     "icons": "node scripts/generate-icons.mjs",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build",
     "android:assets": "node scripts/generate-android-assets.mjs",
-    "android:sync": "npm run build && npx cap sync android"
+    "android:sync": "npm run build && npx cap sync android",
+    "store:graphics": "node scripts/generate-store-graphics.mjs",
+    "store:screenshots": "node scripts/store-screenshots.cjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",
