@@ -1,4 +1,4 @@
-# Quality gate. Hosting is done by Cloudflare Pages, which builds and deploys
+# Quality gate. Hosting is done by Cloudflare Workers (Workers Builds), which builds and deploys
 # every push to `main` on its own (see docs/DEPLOY.md). This workflow does not deploy.
 name: CI
 

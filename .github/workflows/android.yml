@@ -1,0 +1,88 @@
+# Builds the Android app (Capacitor) on GitHub's runners, which ship the Android SDK.
+#  - Debug APK (installable test build, id com.focuscoffee.app.debug)
+#  - Release AAB for Google Play + release APK
+# Release builds are signed only when the repository has these secrets
+# (Settings → Secrets and variables → Actions):
+#   FC_KEYSTORE_BASE64  base64 of the upload keystore (.jks)
+#   FC_KEYSTORE_PASSWORD, FC_KEY_ALIAS, FC_KEY_PASSWORD
+# Without them the release files are built unsigned. No key ever lives in the repository.
+name: Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx cap sync android
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Prepare upload key (only when secrets exist)
+        env:
+          KEYSTORE_B64: ${{ secrets.FC_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "FC_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "Release builds will be signed with the upload key."
+          else
+            echo "No signing secrets: release builds will be unsigned."
+          fi
+
+      - name: Build debug APK, release AAB and release APK
+        working-directory: android
+        env:
+          FC_KEYSTORE_PASSWORD: ${{ secrets.FC_KEYSTORE_PASSWORD }}
+          FC_KEY_ALIAS: ${{ secrets.FC_KEY_ALIAS }}
+          FC_KEY_PASSWORD: ${{ secrets.FC_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon assembleDebug bundleRelease assembleRelease
+
+      - name: Verify outputs
+        run: |
+          set -e
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          OUT=android/app/build/outputs
+          ls -la $OUT/apk/debug $OUT/apk/release $OUT/bundle/release
+          DEBUG_APK=$OUT/apk/debug/app-debug.apk
+          echo "== Debug APK badging"; "$BT/aapt2" dump badging "$DEBUG_APK" | grep -E "^(package|sdkVersion|targetSdkVersion|application-label|uses-permission)"
+          "$BT/aapt2" dump badging "$DEBUG_APK" | grep -q "targetSdkVersion:'36'"
+          echo "== Debug APK signature"; "$BT/apksigner" verify --print-certs "$DEBUG_APK" | head -3
+          AAB=$OUT/bundle/release/app-release.aab
+          echo "== AAB structure"; unzip -l "$AAB" | grep -E "base/manifest/AndroidManifest.xml|base/dex/|BundleConfig.pb"
+          unzip -l "$AAB" | grep -q "base/assets/public/index.html"
+          if [ -n "$FC_KEYSTORE_PATH" ]; then
+            jarsigner -verify "$AAB" | tail -1
+            "$BT/apksigner" verify "$OUT/apk/release/app-release.apk"
+          fi
+          mkdir -p dist-android
+          cp "$DEBUG_APK" dist-android/focus-coffee-1.1.0-debug.apk
+          cp "$AAB" "dist-android/focus-coffee-1.1.0-release$([ -n "$FC_KEYSTORE_PATH" ] || echo -unsigned).aab"
+          cp $OUT/apk/release/app-release*.apk "dist-android/focus-coffee-1.1.0-release$([ -n "$FC_KEYSTORE_PATH" ] || echo -unsigned).apk"
+          (cd dist-android && sha256sum * | tee SHA256SUMS.txt)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: focus-coffee-android-1.1.0
+          path: dist-android/
+          retention-days: 30
