@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
 import { Avatar } from '../art/Barista';
-import { IconBack, IconDownload, IconGlobe, IconRefresh, IconSound, IconUpload, IconBell } from '../art/icons';
+import { IconBack, IconCheck, IconDownload, IconGlobe, IconRefresh, IconSound, IconUpload, IconBell } from '../art/icons';
 import { AppIcon } from '../art/Brand';
 import { Button, Card, ConfirmModal, Modal, Toggle, useToast } from '../components/ui';
 import { createInitialState } from '../domain/game';
-import type { CharacterId, GameState } from '../domain/types';
+import type { CharacterId, GameState, ThemePref } from '../domain/types';
+import { AmbientPanel } from '../components/AmbientPanel';
 import { LOCALES, useI18n } from '../i18n';
 import { notificationPermission, requestNotificationPermission } from '../lib/notify';
 import { useInstallPrompt } from '../lib/pwa';
@@ -14,7 +15,27 @@ import { backupFileName, ImportError, parseBackup, serializeBackup } from '../st
 import { useGame } from '../store/GameProvider';
 
 const CHARACTERS: CharacterId[] = ['mia', 'leo', 'sol', 'kai'];
-export const APP_VERSION = '1.0.0';
+const THEMES: ThemePref[] = ['system', 'light', 'dark'];
+
+function ThemeSwatch({ kind }: { kind: ThemePref }) {
+  const half = (fill: string, side: 'l' | 'r') => <path d={side === 'l' ? 'M24 4a20 20 0 0 0 0 40z' : 'M24 4a20 20 0 0 1 0 40z'} fill={fill} />;
+  return (
+    <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+      {kind === 'system' ? (
+        <>
+          {half('#FFF4E6', 'l')}
+          {half('#2A2430', 'r')}
+        </>
+      ) : (
+        <circle cx="24" cy="24" r="20" fill={kind === 'dark' ? '#2A2430' : '#FFF4E6'} />
+      )}
+      <circle cx="24" cy="24" r="20" fill="none" stroke="#1A8CFF" strokeWidth="2.5" />
+      {kind === 'light' && <circle cx="24" cy="24" r="7" fill="#FFC83D" />}
+      {kind === 'dark' && <path d="M28 16a9 9 0 1 0 6 14 8 8 0 0 1-6-14z" fill="#FFE08A" />}
+    </svg>
+  );
+}
+export const APP_VERSION = '1.1.0';
 
 export function Settings() {
   const { state, act, replaceState } = useGame();
@@ -31,7 +52,7 @@ export function Settings() {
 
   const saveProfile = () => {
     act({ type: 'updateProfile', name, cafeName });
-    toast(`✓ ${t('common.save')}`);
+    toast(t('common.save'), { icon: <IconCheck size={18} className="text-green-dark" /> });
   };
 
   const exportBackup = () => {
@@ -72,7 +93,7 @@ export function Settings() {
     <div className="pt-safe pb-32 lg:pb-10">
       <div className="mx-auto max-w-3xl px-4">
         <header className="flex items-center gap-3 pt-5">
-          <button type="button" onClick={() => history.length > 1 ? history.back() : navigate('home')} className="grid size-11 place-items-center rounded-full bg-white text-blue shadow-soft lg:hidden" aria-label={t('common.back')}>
+          <button type="button" onClick={() => history.length > 1 ? history.back() : navigate('home')} className="grid size-11 place-items-center rounded-full bg-surface text-blue shadow-soft lg:hidden" aria-label={t('common.back')}>
             <IconBack />
           </button>
           <h1 className="font-display text-3xl font-bold">{t('settings.title')}</h1>
@@ -110,7 +131,7 @@ export function Settings() {
         </Section>
 
         <Section title={t('settings.preferences')}>
-          <Card className="divide-y divide-black/5">
+          <Card className="divide-y divide-tint/5">
             <Row icon={<IconGlobe />} title={t('settings.language')}>
               <select
                 value={state.settings.locale}
@@ -148,9 +169,39 @@ export function Settings() {
           </Card>
         </Section>
 
+        <Section title={t('settings.appearance')}>
+          <Card className="p-4">
+            <div className="mb-2 font-display font-semibold">{t('settings.theme')}</div>
+            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t('settings.theme')}>
+              {THEMES.map((th) => (
+                <button
+                  key={th}
+                  type="button"
+                  role="radio"
+                  aria-checked={state.settings.theme === th}
+                  onClick={() => act({ type: 'updateSettings', patch: { theme: th } })}
+                  className={`pressable flex flex-col items-center gap-2 rounded-2xl p-3 font-display text-sm font-medium ${
+                    state.settings.theme === th ? 'bg-blue-light ring-2 ring-blue' : 'bg-cream'
+                  }`}
+                >
+                  <ThemeSwatch kind={th} />
+                  {t(`settings.themes.${th}`)}
+                </button>
+              ))}
+            </div>
+          </Card>
+        </Section>
+
+        <Section title={t('ambient.title')}>
+          <Card className="p-4">
+            <p className="mb-3 text-sm text-muted">{t('ambient.subtitle')}</p>
+            <AmbientPanel />
+          </Card>
+        </Section>
+
         <Section title={t('settings.data')}>
           <Card className="grid gap-3 p-5">
-            <p className="rounded-2xl bg-[#FFF1C2] p-4 text-sm leading-relaxed text-ink">{t('settings.dataInfo')}</p>
+            <p className="rounded-2xl bg-butter p-4 text-sm leading-relaxed text-ink">{t('settings.dataInfo')}</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <Button variant="blue" onClick={exportBackup}>
                 <IconDownload size={20} />
@@ -213,7 +264,7 @@ export function Settings() {
           value={resetText}
           onChange={(e) => setResetText(e.target.value)}
           aria-label={t('settings.resetWord')}
-          className="mt-4 h-14 w-full rounded-2xl border-2 border-white bg-white px-4 text-center font-display text-xl tracking-widest shadow-soft outline-none focus:border-coral"
+          className="mt-4 h-14 w-full rounded-2xl border-2 border-surface bg-surface px-4 text-center font-display text-xl tracking-widest shadow-soft outline-none focus:border-coral"
         />
         <div className="mt-5 flex gap-3">
           <Button variant="white" className="flex-1" onClick={() => setResetOpen(false)}>

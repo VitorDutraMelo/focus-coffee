@@ -246,6 +246,9 @@ const en = {
     version: 'Version {v}',
     credits: 'Original artwork made for Focus Coffee. Fonts: Fredoka & Nunito (SIL Open Font License).',
     persisted: 'Storage protected from automatic cleanup.',
+    appearance: 'Appearance',
+    theme: 'Theme',
+    themes: { system: 'System default', light: 'Light', dark: 'Dark' },
     install: 'Install app',
   },
   storage: {
@@ -257,6 +260,17 @@ const en = {
     reload: 'Update',
     offlineReady: 'Ready to work offline.',
   },
+  ambient: {
+    title: 'Ambient sounds',
+    subtitle: 'Original soundscapes made on your device. Play them with or without a session.',
+    play: 'Play',
+    pause: 'Pause',
+    volume: 'Volume',
+    interrupted: 'Paused by another app or call. Tap play to continue.',
+    open: 'Sounds',
+    sounds: { off: 'Silent', cafe: 'Café', rain: 'Rain', fireplace: 'Fireplace', forest: 'Forest', ocean: 'Ocean waves', lofi: 'Lo-fi', white: 'White noise' },
+  },
+  phases: { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', night: 'Good night' },
   languages: { 'pt-BR': 'Português (Brasil)', 'en-GB': 'English (UK)' },
 };
 

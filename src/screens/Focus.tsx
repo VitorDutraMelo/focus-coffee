@@ -1,8 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { Coin } from '../art/Brand';
-import { CatInCup } from '../art/Cat';
-import { FocusClock, IconBack, IconChart, IconPause, IconPlay, IconStop } from '../art/icons';
+import { CatInCup, SleepingCat } from '../art/Cat';
+import { FocusClock, IconBack, IconChart, IconPause, IconPlay, IconSound, IconStop } from '../art/icons';
+import { AmbientPanel } from '../components/AmbientPanel';
+import { useAmbient } from '../lib/ambient';
 import { CategoryDot } from '../art/illustrations';
 import { Button, Card, ConfirmModal, Modal, useToast } from '../components/ui';
 import { coinsForMinutes, CUSTOM_MAX_MINUTES, CUSTOM_MIN_MINUTES, isValidCustomMinutes, PRESET_MINUTES } from '../domain/economy';
@@ -28,6 +30,8 @@ export function Focus({ taskParam }: { taskParam: string | null }) {
   const pendingTasks = state.tasks.filter((x) => !x.done);
   const [taskId, setTaskId] = useState<string>(() => (taskParam && pendingTasks.some((x) => x.id === taskParam) ? taskParam : ''));
   const historyRef = useRef<HTMLDivElement>(null);
+  const [soundsOpen, setSoundsOpen] = useState(false);
+  const amb = useAmbient();
 
   const timer = state.activeTimer;
   const isCustom = !(PRESET_MINUTES as readonly number[]).includes(minutes);
@@ -50,18 +54,29 @@ export function Focus({ taskParam }: { taskParam: string | null }) {
       <div className="pt-safe relative overflow-hidden bg-gradient-to-b from-[#2A97FF] via-[#8CC6FF] to-[#E7DEFF] pb-6 lg:rounded-b-[40px]">
         <div className="mx-auto max-w-3xl px-4 pt-3">
           <header className="flex h-12 items-center justify-between text-white">
-            <button type="button" onClick={() => navigate('home')} className="grid size-11 place-items-center rounded-full bg-white text-blue shadow-soft" aria-label={t('common.back')}>
+            <button type="button" onClick={() => navigate('home')} className="grid size-11 place-items-center rounded-full bg-surface text-blue shadow-soft" aria-label={t('common.back')}>
               <IconBack />
             </button>
             <h1 className="font-display text-2xl font-semibold">{t('focus.title')}</h1>
-            <button
-              type="button"
-              onClick={() => historyRef.current?.scrollIntoView({ behavior: 'smooth' })}
-              className="grid size-11 place-items-center rounded-full bg-white text-purple shadow-soft"
-              aria-label={t('focus.history')}
-            >
-              <IconChart />
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setSoundsOpen(true)}
+                className="relative grid size-11 place-items-center rounded-full bg-surface text-blue shadow-soft"
+                aria-label={t('ambient.title')}
+              >
+                <IconSound />
+                {amb.status === 'playing' && <span className="absolute right-0.5 top-0.5 size-3 rounded-full bg-green-dark ring-2 ring-surface" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => historyRef.current?.scrollIntoView({ behavior: 'smooth' })}
+                className="grid size-11 place-items-center rounded-full bg-surface text-purple shadow-soft"
+                aria-label={t('focus.history')}
+              >
+                <IconChart />
+              </button>
+            </div>
           </header>
           <div className="relative mx-auto mt-2 w-full max-w-[280px]">
             <Sparkle className="left-2 top-10" />
@@ -92,7 +107,7 @@ export function Focus({ taskParam }: { taskParam: string | null }) {
             </span>
           </div>
           {timer && (
-            <div className="mx-auto mt-4 h-3 max-w-sm overflow-hidden rounded-full bg-black/10">
+            <div className="mx-auto mt-4 h-3 max-w-sm overflow-hidden rounded-full bg-tint/10">
               <motion.div className="h-full rounded-full bg-gradient-to-r from-yellow to-[#FF9F43]" animate={{ width: `${progress * 100}%` }} transition={{ ease: 'linear', duration: 0.5 }} />
             </div>
           )}
@@ -120,7 +135,7 @@ export function Focus({ taskParam }: { taskParam: string | null }) {
               <select
                 value={taskId}
                 onChange={(e) => setTaskId(e.target.value)}
-                className="h-12 w-full appearance-none rounded-2xl border-2 border-white bg-white px-4 font-display text-base shadow-soft outline-none focus:border-blue"
+                className="h-12 w-full appearance-none rounded-2xl border-2 border-surface bg-surface px-4 font-display text-base shadow-soft outline-none focus:border-blue"
               >
                 <option value="">{t('focus.noTask')}</option>
                 {pendingTasks.map((x) => (
@@ -185,14 +200,17 @@ export function Focus({ taskParam }: { taskParam: string | null }) {
         <section ref={historyRef} className="mt-10 scroll-mt-6">
           <h2 className="mb-3 font-display text-xl font-semibold">{t('focus.history')}</h2>
           {history.length === 0 ? (
-            <Card className="p-5 text-center text-muted">{t('focus.noHistory')}</Card>
+            <Card className="flex flex-col items-center p-6 text-center text-muted">
+              <SleepingCat width={130} />
+              <p className="mt-2">{t('focus.noHistory')}</p>
+            </Card>
           ) : (
             <ul className="grid gap-2">
               {history.map((s) => {
                 const task = s.taskId ? state.tasks.find((x) => x.id === s.taskId) : null;
                 return (
-                  <li key={s.id} className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-soft">
-                    <span className={`grid size-10 shrink-0 place-items-center rounded-xl font-display font-bold ${s.status === 'completed' ? 'bg-green-light text-green-dark' : 'bg-black/5 text-muted'}`}>
+                  <li key={s.id} className="flex items-center gap-3 rounded-2xl bg-surface p-3 shadow-soft">
+                    <span className={`grid size-10 shrink-0 place-items-center rounded-xl font-display font-bold ${s.status === 'completed' ? 'bg-green-light text-green-dark' : 'bg-tint/5 text-muted'}`}>
                       {s.minutes}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -223,7 +241,7 @@ export function Focus({ taskParam }: { taskParam: string | null }) {
           value={customValue}
           onChange={(e) => setCustomValue(e.target.value)}
           aria-label={t('focus.customTitle')}
-          className="h-16 w-full rounded-2xl border-4 border-white bg-white text-center font-display text-4xl font-bold shadow-soft outline-none focus:border-yellow"
+          className="h-16 w-full rounded-2xl border-4 border-surface bg-surface text-center font-display text-4xl font-bold shadow-soft outline-none focus:border-yellow"
         />
         <p className="mt-2 text-center text-sm text-muted">{t('focus.customHint', { min: CUSTOM_MIN_MINUTES, max: CUSTOM_MAX_MINUTES })}</p>
         {isValidCustomMinutes(Number(customValue)) && (
@@ -242,6 +260,11 @@ export function Focus({ taskParam }: { taskParam: string | null }) {
         >
           {t('common.confirm')}
         </Button>
+      </Modal>
+
+      <Modal open={soundsOpen} onClose={() => setSoundsOpen(false)} title={t('ambient.title')}>
+        <p className="mb-4 text-sm text-muted">{t('ambient.subtitle')}</p>
+        <AmbientPanel compact />
       </Modal>
 
       <ConfirmModal
@@ -275,7 +298,7 @@ function DurationButton({ active, onClick, big, small }: { active: boolean; onCl
       onClick={onClick}
       aria-pressed={active}
       className={`flex h-20 flex-col items-center justify-center rounded-3xl font-display transition ${
-        active ? 'bg-gradient-to-b from-[#3DA2FF] to-[#1A8CFF] text-white shadow-[var(--shadow-button-blue)]' : 'bg-white text-ink shadow-soft'
+        active ? 'bg-gradient-to-b from-[#3DA2FF] to-[#1A8CFF] text-white shadow-[var(--shadow-button-blue)]' : 'bg-surface text-ink shadow-soft'
       }`}
     >
       <span className="text-3xl font-bold leading-none">{big}</span>

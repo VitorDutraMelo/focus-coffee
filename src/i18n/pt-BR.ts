@@ -248,6 +248,9 @@ const pt: Dictionary = {
     version: 'Versão {v}',
     credits: 'Artes originais criadas para o Focus Coffee. Fontes: Fredoka e Nunito (SIL Open Font License).',
     persisted: 'Armazenamento protegido contra limpeza automática.',
+    appearance: 'Aparência',
+    theme: 'Tema',
+    themes: { system: 'Padrão do sistema', light: 'Claro', dark: 'Escuro' },
     install: 'Instalar app',
   },
   storage: {
@@ -259,6 +262,17 @@ const pt: Dictionary = {
     reload: 'Atualizar',
     offlineReady: 'Pronto para funcionar offline.',
   },
+  ambient: {
+    title: 'Sons ambientes',
+    subtitle: 'Paisagens sonoras originais geradas no seu aparelho. Ouça com ou sem uma sessão.',
+    play: 'Tocar',
+    pause: 'Pausar',
+    volume: 'Volume',
+    interrupted: 'Pausado por outro app ou ligação. Toque em tocar para continuar.',
+    open: 'Sons',
+    sounds: { off: 'Silêncio', cafe: 'Cafeteria', rain: 'Chuva', fireplace: 'Lareira', forest: 'Floresta', ocean: 'Ondas do mar', lofi: 'Lo-fi', white: 'Ruído branco' },
+  },
+  phases: { morning: 'Bom dia', afternoon: 'Boa tarde', evening: 'Boa noite', night: 'Boa noite' },
   languages: { 'pt-BR': 'Português (Brasil)', 'en-GB': 'English (UK)' },
 };
 
