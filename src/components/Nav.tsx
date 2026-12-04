@@ -35,7 +35,7 @@ export function BottomNav({ active }: { active: Route }) {
                     on ? 'text-blue' : 'text-white/95'
                   }`}
                 >
-                  {on && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-[22px] bg-white shadow-soft" transition={{ type: 'spring', stiffness: 500, damping: 36 }} />}
+                  {on && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-[22px] bg-surface shadow-soft" transition={{ type: 'spring', stiffness: 500, damping: 36 }} />}
                   <span className="relative">
                     <Icon size={24} />
                     {route === 'focus' && timer && !on && (
@@ -76,7 +76,7 @@ export function SideNav({ active }: { active: Route }) {
             aria-current={on ? 'page' : undefined}
             className={`relative flex h-14 items-center gap-3 rounded-2xl px-4 font-display text-lg font-medium transition-colors ${on ? 'text-blue' : 'hover:bg-white/10'}`}
           >
-            {on && <motion.span layoutId="side-pill" className="absolute inset-0 rounded-2xl bg-white shadow-soft" />}
+            {on && <motion.span layoutId="side-pill" className="absolute inset-0 rounded-2xl bg-surface shadow-soft" />}
             <Icon size={24} className="relative" />
             <span className="relative">{t(label)}</span>
             {route === 'focus' && timer && (

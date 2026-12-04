@@ -6,6 +6,8 @@
 @import '@fontsource/nunito/latin-700.css';
 @import '@fontsource/nunito/latin-800.css';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-blue: #1a8cff;
   --color-blue-dark: #0f6ed1;
@@ -23,6 +25,12 @@
   --color-ink: #2d2a26;
   --color-muted: #7d746a;
   --color-coral: #f25f5c;
+  /* Semantic tokens: switch with the theme (see .dark below). */
+  --color-surface: #ffffff;
+  --color-tint: #000000;
+  --color-night: #1d1a22;
+  --color-butter: #fff1c2;
+  --color-onyellow: #2d2a26;
 
   --font-display: 'Fredoka', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
   --font-sans: 'Nunito', ui-rounded, system-ui, sans-serif;
@@ -34,11 +42,30 @@
 }
 
 :root {
+  color-scheme: light;
   color: var(--color-ink);
   background: var(--color-cream);
   -webkit-tap-highlight-color: transparent;
   font-family: var(--font-sans);
   font-weight: 600;
+}
+
+/* Dark theme: keeps the Focus Coffee palette, swaps surfaces for warm espresso tones. */
+.dark {
+  color-scheme: dark;
+  --color-surface: #2a2430;
+  --color-cream: #1b1720;
+  --color-cream-dark: #2f2836;
+  --color-ink: #f6eee4;
+  --color-muted: #b9ada1;
+  --color-brown: #e9bd92;
+  --color-tint: #ffffff;
+  --color-blue-light: #1d3654;
+  --color-purple-light: #352b55;
+  --color-green-light: #1f3d29;
+  --color-butter: #3b3222;
+  --shadow-soft: 0 6px 18px -6px rgb(0 0 0 / 0.55);
+  --shadow-card: 0 12px 32px -12px rgb(0 0 0 / 0.65);
 }
 
 html,
@@ -49,6 +76,8 @@ body,
 
 body {
   margin: 0;
+  background: var(--color-cream);
+  transition: background-color 0.3s ease;
   overscroll-behavior-y: none;
 }
 
@@ -139,6 +168,42 @@ button:disabled {
 .zzz text { animation: zzz 2.8s ease-in-out infinite; }
 .zzz text:nth-child(2) { animation-delay: 1.4s; }
 .float { animation: float 4s ease-in-out infinite; }
+
+/* Living café (V1.1). Every animation ends on its resting pose, so reduced-motion users
+   (animations collapsed to their final keyframe below) see a calm, complete scene. */
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.12); } }
+@keyframes sip { 0%, 68%, 100% { transform: translate(0, 0) rotate(0deg); } 75%, 85% { transform: translate(0, -11px) rotate(-6deg); } }
+@keyframes typing { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.6px); } }
+@keyframes cat-sleep { 0%, 78%, 95%, 100% { opacity: 1; } 80%, 93% { opacity: 0; } }
+@keyframes cat-awake { 0%, 78%, 95%, 100% { opacity: 0; } 80%, 93% { opacity: 1; } }
+@keyframes equip-pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes burst-star { 0% { transform: scale(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.3) translateY(-6px); opacity: 0; } }
+@keyframes mote { 0% { transform: translate(0, 0); opacity: 0; } 25% { opacity: 0.8; } 100% { transform: translate(14px, -34px); opacity: 0; } }
+@keyframes glow-soft { 0%, 100% { opacity: 0.5; } 50% { opacity: 0.62; } }
+@keyframes celebrate { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(120px) rotate(320deg); opacity: 0; } }
+
+.blink { transform-box: fill-box; transform-origin: center; animation: blink 5.2s ease-in-out infinite; }
+.sip { animation: sip 12s ease-in-out infinite; }
+.typing { animation: typing 0.32s ease-in-out infinite; }
+.cat-sleep { animation: cat-sleep 28s ease-in-out infinite; }
+.cat-awake { opacity: 0; animation: cat-awake 28s ease-in-out infinite; }
+.equip-pop { transform-box: fill-box; transform-origin: bottom center; animation: equip-pop 0.65s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+.burst-star { transform-box: fill-box; transform-origin: center; animation: burst-star 1s ease-out both; }
+.mote { animation: mote 7s ease-in-out infinite; }
+.glow-soft { animation: glow-soft 4s ease-in-out infinite; }
+
+/* Pressed feedback for any tappable card-like element. */
+.pressable { transition: transform 0.12s ease, box-shadow 0.12s ease; }
+.pressable:active { transform: scale(0.97); }
+
+/* Skeleton shimmer for loading states. */
+@keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+.skeleton {
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.06) 25%, rgb(0 0 0 / 0.12) 37%, rgb(0 0 0 / 0.06) 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+.dark .skeleton { background-image: linear-gradient(90deg, rgb(255 255 255 / 0.05) 25%, rgb(255 255 255 / 0.1) 37%, rgb(255 255 255 / 0.05) 63%); }
 .sparkle { animation: sparkle 2.4s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {

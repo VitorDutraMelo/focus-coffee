@@ -8,11 +8,11 @@ type Variant = 'yellow' | 'blue' | 'white' | 'ghost' | 'danger' | 'purple';
 
 const VARIANTS: Record<Variant, string> = {
   yellow:
-    'bg-gradient-to-b from-[#FFD45E] to-[#FFC02A] text-ink shadow-[var(--shadow-button)] active:translate-y-[3px] active:shadow-[0_2px_0_0_#e8a91e]',
+    'bg-gradient-to-b from-[#FFD45E] to-[#FFC02A] text-onyellow shadow-[var(--shadow-button)] active:translate-y-[3px] active:shadow-[0_2px_0_0_#e8a91e]',
   blue: 'bg-gradient-to-b from-[#3DA2FF] to-[#1A8CFF] text-white shadow-[var(--shadow-button-blue)] active:translate-y-[2px] active:shadow-[0_2px_0_0_#0f6ed1]',
   purple: 'bg-purple text-white shadow-[0_4px_0_0_#5e40d8] active:translate-y-[2px] active:shadow-[0_2px_0_0_#5e40d8]',
-  white: 'bg-white text-ink shadow-soft active:translate-y-[1px]',
-  ghost: 'bg-transparent text-muted hover:bg-black/5',
+  white: 'bg-surface text-ink shadow-soft active:translate-y-[1px]',
+  ghost: 'bg-transparent text-muted hover:bg-tint/5',
   danger: 'bg-coral text-white shadow-[0_4px_0_0_#c94643] active:translate-y-[2px] active:shadow-[0_2px_0_0_#c94643]',
 };
 
@@ -42,7 +42,7 @@ export function Button({
 
 export function Card({ className = '', children, ...rest }: { className?: string; children: ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={`rounded-3xl bg-white shadow-card ${className}`} {...rest}>
+    <div className={`rounded-3xl bg-surface shadow-card ${className}`} {...rest}>
       {children}
     </div>
   );
@@ -63,7 +63,7 @@ export function CoinPill({ amount, className = '', onPlus }: { amount: number; c
       key={bump}
       initial={bump ? { scale: 1.15 } : false}
       animate={{ scale: 1 }}
-      className={`inline-flex h-10 items-center gap-1.5 rounded-full bg-white pl-1.5 pr-1.5 font-display text-lg font-bold text-ink shadow-soft ${className}`}
+      className={`inline-flex h-10 items-center gap-1.5 rounded-full bg-surface pl-1.5 pr-1.5 font-display text-lg font-bold text-ink shadow-soft ${className}`}
     >
       <Coin size={28} />
       <span className="tabular px-0.5">{formatNumber(amount)}</span>
@@ -76,7 +76,7 @@ export function CoinPill({ amount, className = '', onPlus }: { amount: number; c
   );
 }
 
-export function ProgressBar({ value, color = 'bg-purple', className = '', track = 'bg-black/10' }: { value: number; color?: string; className?: string; track?: string }) {
+export function ProgressBar({ value, color = 'bg-purple', className = '', track = 'bg-tint/10' }: { value: number; color?: string; className?: string; track?: string }) {
   return (
     <div className={`h-2.5 overflow-hidden rounded-full ${track} ${className}`}>
       <motion.div
@@ -108,7 +108,7 @@ export function Chip({
       onClick={onClick}
       aria-pressed={active}
       className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 font-display text-[15px] font-medium transition-colors ${
-        active ? activeClass : 'bg-white text-ink shadow-soft hover:bg-cream'
+        active ? activeClass : 'bg-surface text-ink shadow-soft hover:bg-cream'
       } ${className}`}
     >
       {children}
@@ -124,10 +124,10 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${checked ? 'bg-green-dark' : 'bg-black/15'}`}
+      className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${checked ? 'bg-green-dark' : 'bg-tint/15'}`}
     >
       <motion.span
-        className="absolute top-1 size-6 rounded-full bg-white shadow"
+        className="absolute top-1 size-6 rounded-full bg-surface shadow"
         initial={false}
         animate={{ left: checked ? 28 : 4 }}
         transition={{ type: 'spring', stiffness: 500, damping: 30 }}
@@ -160,7 +160,7 @@ export function Modal({
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-6"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-night/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-6"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -181,7 +181,7 @@ export function Modal({
               <div className="mb-4 flex items-center justify-between gap-4">
                 {title && <h2 className="font-display text-2xl font-semibold text-ink">{title}</h2>}
                 {dismissable && (
-                  <button type="button" onClick={onClose} className="ml-auto grid size-10 place-items-center rounded-full bg-white text-muted shadow-soft" aria-label={t('common.close')}>
+                  <button type="button" onClick={onClose} className="ml-auto grid size-10 place-items-center rounded-full bg-surface text-muted shadow-soft" aria-label={t('common.close')}>
                     <IconClose size={20} />
                   </button>
                 )}
@@ -257,7 +257,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               animate={{ y: 0, opacity: 1, scale: 1 }}
               exit={{ y: -20, opacity: 0 }}
               className={`flex max-w-sm items-center gap-2 rounded-full px-5 py-3 font-display font-medium shadow-card ${
-                t.tone === 'error' ? 'bg-coral text-white' : 'bg-white text-ink'
+                t.tone === 'error' ? 'bg-coral text-white' : 'bg-surface text-ink'
               }`}
             >
               {t.icon}

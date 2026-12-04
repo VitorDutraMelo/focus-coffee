@@ -78,14 +78,14 @@ export function Tasks() {
             </Chip>
           ))}
         </div>
-        <div className="mt-2 inline-flex rounded-full bg-white p-1 shadow-soft" role="group" aria-label={t('tasks.status')}>
+        <div className="mt-2 inline-flex rounded-full bg-surface p-1 shadow-soft" role="group" aria-label={t('tasks.status')}>
           {(['pending', 'done', 'all'] as StatusFilter[]).map((s) => (
             <button
               key={s}
               type="button"
               aria-pressed={status === s}
               onClick={() => setStatus(s)}
-              className={`h-9 rounded-full px-4 font-display text-sm font-medium transition ${status === s ? 'bg-ink text-white' : 'text-muted'}`}
+              className={`h-9 rounded-full px-4 font-display text-sm font-medium transition ${status === s ? 'bg-ink text-surface' : 'text-muted'}`}
             >
               {t(s === 'all' ? 'tasks.all' : s === 'done' ? 'tasks.done' : 'tasks.pending')}
             </button>
@@ -104,7 +104,7 @@ export function Tasks() {
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95 }}
-                  className={`relative overflow-hidden rounded-3xl p-4 shadow-soft ${task.done ? 'bg-black/[0.04]' : style.card}`}
+                  className={`relative overflow-hidden rounded-3xl p-4 shadow-soft ${task.done ? 'bg-tint/[0.04]' : style.card}`}
                 >
                   <div className="flex items-start gap-3">
                     <button
@@ -114,7 +114,7 @@ export function Tasks() {
                       aria-label={task.title}
                       onClick={() => act({ type: 'toggleTask', id: task.id })}
                       className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl border-[3px] transition ${
-                        task.done ? 'border-green-dark bg-green-dark text-white' : `border-current bg-white ${style.text}`
+                        task.done ? 'border-green-dark bg-green-dark text-white' : `border-current bg-surface ${style.text}`
                       }`}
                     >
                       {task.done && <IconCheck size={18} />}
@@ -137,7 +137,7 @@ export function Tasks() {
                           </span>
                         )}
                         {task.focusMinutes > 0 && (
-                          <span className="inline-flex items-center rounded-full bg-yellow/80 px-2.5 py-1 font-display font-medium text-ink">
+                          <span className="inline-flex items-center rounded-full bg-yellow/80 px-2.5 py-1 font-display font-medium text-onyellow">
                             {t('tasks.focusedMin', { n: task.focusMinutes })}
                           </span>
                         )}
@@ -158,7 +158,7 @@ export function Tasks() {
                       <button
                         type="button"
                         onClick={() => navigate('focus', { task: task.id })}
-                        className="ml-1 inline-flex h-9 items-center gap-1.5 rounded-full bg-yellow px-4 font-display text-sm font-semibold shadow-[0_3px_0_0_#e8a91e]"
+                        className="ml-1 inline-flex h-9 items-center gap-1.5 rounded-full bg-yellow px-4 font-display text-sm font-semibold text-onyellow shadow-[0_3px_0_0_#e8a91e]"
                       >
                         <IconPlay size={14} />
                         {t('tasks.focusOn')}
@@ -172,7 +172,7 @@ export function Tasks() {
         </ul>
 
         {list.length === 0 && (
-          <div className="mt-6 flex flex-col items-center rounded-3xl bg-white p-8 text-center shadow-soft">
+          <div className="mt-6 flex flex-col items-center rounded-3xl bg-surface p-8 text-center shadow-soft">
             <div className="flex gap-2">
               {CATS.map((c) => (
                 <CategoryArt key={c} category={c} size={52} />
@@ -250,7 +250,7 @@ function TaskEditor({
             maxLength={120}
             onChange={(e) => setTitle(e.target.value)}
             placeholder={t('tasks.titlePlaceholder')}
-            className="h-14 rounded-2xl border-2 border-white bg-white px-4 font-display text-lg shadow-soft outline-none focus:border-blue"
+            className="h-14 rounded-2xl border-2 border-surface bg-surface px-4 font-display text-lg shadow-soft outline-none focus:border-blue"
           />
         </label>
         <fieldset className="grid gap-1.5">
@@ -268,7 +268,7 @@ function TaskEditor({
           <legend className="mb-1.5 font-display text-sm font-medium text-muted">{t('tasks.priority')}</legend>
           <div className="flex flex-wrap gap-2">
             {PRIORITIES.map((p) => (
-              <Chip key={p} active={priority === p} onClick={() => setPriority(p)} activeClass="bg-ink text-white">
+              <Chip key={p} active={priority === p} onClick={() => setPriority(p)} activeClass="bg-ink text-surface">
                 <IconFlag size={16} className={priority === p ? '' : PRIORITY_COLOR[p]} />
                 {t(`tasks.priorities.${p}`)}
               </Chip>
@@ -282,7 +282,7 @@ function TaskEditor({
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="h-12 min-w-0 flex-1 rounded-2xl border-2 border-white bg-white px-4 font-display shadow-soft outline-none focus:border-blue"
+              className="h-12 min-w-0 flex-1 rounded-2xl border-2 border-surface bg-surface px-4 font-display shadow-soft outline-none focus:border-blue"
             />
             {dueDate && (
               <Button variant="white" size="sm" className="h-12" onClick={() => setDueDate('')}>

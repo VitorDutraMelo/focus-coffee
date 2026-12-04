@@ -10,6 +10,8 @@ import { newId } from './lib/id';
 import { registerServiceWorker } from './lib/pwa';
 import { navigate, useLocation } from './lib/router';
 import { unlockAudio } from './lib/sound';
+import { useApplyTheme } from './lib/theme';
+import { useAmbientPreference } from './components/AmbientPanel';
 import { Focus, RewardModal } from './screens/Focus';
 import { Home } from './screens/Home';
 import { Onboarding } from './screens/Onboarding';
@@ -29,9 +31,18 @@ export default function App() {
 
 function LocalizedApp() {
   const { state } = useGame();
+  useApplyTheme(state.settings.theme);
+  useAmbientPreference();
   useEffect(() => {
     document.documentElement.lang = state.settings.locale;
   }, [state.settings.locale]);
+  useEffect(() => {
+    try {
+      localStorage.setItem('fc-theme', state.settings.theme);
+    } catch {
+      /* the hint only avoids a flash on start-up */
+    }
+  }, [state.settings.theme]);
   return (
     <I18nProvider locale={state.settings.locale}>
       <ToastProvider>
@@ -125,7 +136,7 @@ function StorageBanner() {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 20, opacity: 0 }}
             role="alert"
-            className="pointer-events-auto flex max-w-md items-center gap-3 rounded-3xl bg-ink px-5 py-3 text-sm text-white shadow-card"
+            className="pointer-events-auto flex max-w-md items-center gap-3 rounded-3xl bg-ink px-5 py-3 text-sm text-surface shadow-card"
           >
             <span className="flex-1">{text}</span>
             <button type="button" onClick={dismissBanner} className="font-bold text-yellow">
@@ -137,7 +148,7 @@ function StorageBanner() {
           <motion.div
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            className="pointer-events-auto flex items-center gap-3 rounded-full bg-white py-2 pl-5 pr-2 text-sm shadow-card"
+            className="pointer-events-auto flex items-center gap-3 rounded-full bg-surface py-2 pl-5 pr-2 text-sm shadow-card"
           >
             <span>{t('storage.updateReady')}</span>
             <Button size="sm" onClick={() => applyUpdate?.()}>

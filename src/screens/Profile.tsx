@@ -28,9 +28,9 @@ export function Profile({ section }: { section: string | null }) {
 
   const stats: { label: string; value: string; icon: React.ReactNode; tint: string }[] = [
     { label: t('profile.totalHours'), value: (minutes / 60).toLocaleString(state.settings.locale, { maximumFractionDigits: 1 }), icon: <FocusClock size={24} />, tint: 'bg-[#FFE1DE]' },
-    { label: t('profile.sessions'), value: formatNumber(completedFocus(state.sessions).length), icon: <Star size={24} />, tint: 'bg-[#FFF1C2]' },
+    { label: t('profile.sessions'), value: formatNumber(completedFocus(state.sessions).length), icon: <Star size={24} />, tint: 'bg-butter' },
     { label: t('profile.tasksDone'), value: formatNumber(tasksCompleted(state)), icon: <IconCheck size={22} className="text-purple" />, tint: 'bg-purple-light' },
-    { label: t('profile.coinsEarned'), value: formatNumber(state.wallet.totalEarned), icon: <Coin size={24} />, tint: 'bg-[#FFF1C2]' },
+    { label: t('profile.coinsEarned'), value: formatNumber(state.wallet.totalEarned), icon: <Coin size={24} />, tint: 'bg-butter' },
     { label: t('profile.currentStreak'), value: formatNumber(streak), icon: <Flame size={24} />, tint: 'bg-[#FFE1CC]' },
     { label: t('profile.bestStreak'), value: formatNumber(best), icon: <Flame size={24} />, tint: 'bg-[#FFE1CC]' },
   ];
@@ -40,7 +40,7 @@ export function Profile({ section }: { section: string | null }) {
       <div className="pt-safe bg-gradient-to-b from-[#2A97FF] to-[#7FC0FF] pb-20 lg:rounded-b-[40px]">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 pt-4 text-white">
           <h1 className="font-display text-2xl font-semibold">{t('profile.title')}</h1>
-          <button type="button" onClick={() => navigate('settings')} className="grid size-11 place-items-center rounded-full bg-white text-blue shadow-soft" aria-label={t('nav.settings')}>
+          <button type="button" onClick={() => navigate('settings')} className="grid size-11 place-items-center rounded-full bg-surface text-blue shadow-soft" aria-label={t('nav.settings')}>
             <IconSettings />
           </button>
         </div>
@@ -66,7 +66,7 @@ export function Profile({ section }: { section: string | null }) {
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
             {stats.map((s) => (
-              <div key={s.label} className="rounded-3xl bg-white p-4 shadow-soft">
+              <div key={s.label} className="rounded-3xl bg-surface p-4 shadow-soft">
                 <span className={`grid size-10 place-items-center rounded-xl ${s.tint}`}>{s.icon}</span>
                 <div className="mt-2 font-display text-2xl font-bold tabular">{s.value}</div>
                 <div className="text-sm leading-tight text-muted">{s.label}</div>
@@ -86,7 +86,7 @@ export function Profile({ section }: { section: string | null }) {
               const at = state.achievements[a.id];
               const progress = Math.min(a.target, a.progress(state, now));
               return (
-                <li key={a.id} className={`flex flex-col items-center rounded-3xl p-4 text-center shadow-soft ${at ? 'bg-white' : 'bg-white/60'}`}>
+                <li key={a.id} className={`flex flex-col items-center rounded-3xl p-4 text-center shadow-soft ${at ? 'bg-surface' : 'bg-white/60'}`}>
                   <AchievementBadge id={a.id} unlocked={!!at} size={72} />
                   <span className="mt-2 font-display font-semibold leading-tight">{t(`achievements.${a.id}.name`)}</span>
                   <span className="mt-1 text-xs leading-snug text-muted">{t(`achievements.${a.id}.desc`)}</span>

@@ -114,7 +114,7 @@ function OnboardingInner(p: InnerProps) {
                       onClick={() => p.setLocale(l)}
                       aria-pressed={p.locale === l}
                       className={`flex h-16 items-center gap-3 rounded-2xl px-5 text-left font-display text-lg font-medium transition ${
-                        p.locale === l ? 'bg-blue text-white shadow-[var(--shadow-button-blue)]' : 'bg-white shadow-soft'
+                        p.locale === l ? 'bg-blue text-white shadow-[var(--shadow-button-blue)]' : 'bg-surface shadow-soft'
                       }`}
                     >
                       <span className="grid size-9 place-items-center rounded-full bg-cream text-sm font-bold text-brown">{l === 'pt-BR' ? 'PT' : 'EN'}</span>
@@ -139,7 +139,7 @@ function OnboardingInner(p: InnerProps) {
                       onClick={() => p.setCharacterId(c)}
                       aria-pressed={p.characterId === c}
                       className={`flex flex-col items-center rounded-3xl p-3 transition ${
-                        p.characterId === c ? 'bg-yellow/90 shadow-[var(--shadow-button)]' : 'bg-white shadow-soft'
+                        p.characterId === c ? 'bg-yellow/90 text-onyellow shadow-[var(--shadow-button)]' : 'bg-surface shadow-soft'
                       }`}
                     >
                       <Barista id={c} className="h-32 w-auto" />
@@ -157,7 +157,7 @@ function OnboardingInner(p: InnerProps) {
             {p.step === 5 && (
               <div className="flex flex-1 flex-col items-center justify-center text-center">
                 <h1 className="font-display text-3xl font-bold text-white drop-shadow">{t('onboarding.giftTitle')}</h1>
-                <motion.div initial={{ scale: 0.85, rotate: -2 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 200, damping: 12 }} className="mt-6 w-full overflow-hidden rounded-[28px] border-4 border-white shadow-card">
+                <motion.div initial={{ scale: 0.85, rotate: -2 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 200, damping: 12 }} className="mt-6 w-full overflow-hidden rounded-[28px] border-4 border-surface shadow-card">
                   <CafeScene equipped={STARTER_EQUIPPED} characterId={p.characterId} className="block w-full" title={p.cafeName} />
                 </motion.div>
                 <p className="mt-5 font-display text-2xl font-semibold text-brown">{p.cafeName}</p>
@@ -218,7 +218,7 @@ function TextField({
         maxLength={maxLength}
         aria-label={placeholder}
         aria-invalid={!!error}
-        className="h-16 w-full rounded-2xl border-4 border-white bg-white px-5 font-display text-xl text-ink shadow-soft outline-none placeholder:text-muted/60 focus:border-yellow"
+        className="h-16 w-full rounded-2xl border-4 border-surface bg-surface px-5 font-display text-xl text-ink shadow-soft outline-none placeholder:text-muted/60 focus:border-yellow"
       />
       {error && <p className="mt-2 font-semibold text-coral">{error}</p>}
     </div>
