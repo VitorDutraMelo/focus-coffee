@@ -6,8 +6,8 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-// BASE_PATH lets the same build run at a domain root (Cloudflare Pages)
-// or under a sub-path such as /focus-coffee/ (GitHub Pages). Relative by default.
+// Relative asset paths: the same build works at a domain root (Cloudflare Pages,
+// the official host) or under a sub-path. BASE_PATH can override it if ever needed.
 const base = process.env.BASE_PATH ?? './';
 
 /** Writes dist/sw.js with an exact precache list and a content-based version. */
@@ -29,7 +29,7 @@ function serviceWorker(): Plugin {
         }
       };
       walk(outDir);
-      const precache = files.filter((f) => f !== 'sw.js' && !f.endsWith('.map') && !f.endsWith('.woff') && f !== '404.html').sort();
+      const precache = files.filter((f) => f !== 'sw.js' && f !== 'index.html' && f !== '_headers' && f !== '_redirects' && !f.endsWith('.map') && !f.endsWith('.woff') && f !== '404.html').sort();
       const hash = createHash('sha256');
       for (const f of precache) hash.update(f).update(readFileSync(join(outDir, f)));
       const version = hash.digest('hex').slice(0, 12);

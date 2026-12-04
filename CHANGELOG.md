@@ -16,4 +16,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - IndexedDB persistence with schema versioning, migrations, validation, revision-based overwrite protection, safety snapshots.
 - PWA: manifest, service worker with exact precache, 192/512 and maskable icons, offline use, safe areas, update prompt.
 - Desktop layout with side navigation.
-- 65 automated tests; CI workflow with GitHub Pages deployment.
+- 65 automated tests; GitHub Actions CI (lint, type check, tests, build).
+- Hosting on Cloudflare Pages with `_headers` (no-cache for HTML/service worker, immutable hashed assets, manifest MIME type, security headers).
+
+### Fixed (before release)
+- Offline navigation on hosts that redirect `/index.html` → `/` (Cloudflare Pages): the service worker now caches the app shell under `./` and stores responses un-redirected.
+- First visit no longer reloads the page when the service worker takes control (could reset onboarding); reloads only happen after the user taps **Update**.

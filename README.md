@@ -18,7 +18,9 @@ A cozy, gamified productivity app. Focus sessions earn virtual coins that you sp
 - **Settings** — name, café name, barista, language, sounds, notifications, backup export / import, replay onboarding, reset with typed confirmation.
 - **Data safety** — IndexedDB, versioned schema with migrations, validated backups, duplicate-reward protection, multi-tab overwrite protection, safety snapshots.
 
-Rules: [GAME_RULES.md](GAME_RULES.md) · Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Status: [PROJECT_STATUS.md](PROJECT_STATUS.md) · Changes: [CHANGELOG.md](CHANGELOG.md) · Credits: [CREDITS.md](CREDITS.md)
+**App:** https://focus-coffee.pages.dev
+
+Rules: [GAME_RULES.md](GAME_RULES.md) · Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Deploy: [docs/DEPLOY.md](docs/DEPLOY.md) · Status: [PROJECT_STATUS.md](PROJECT_STATUS.md) · Changes: [CHANGELOG.md](CHANGELOG.md) · Credits: [CREDITS.md](CREDITS.md)
 
 ## Your data
 Progress is stored **only on this device**, in the browser's IndexedDB. There is no account and no sync between devices in V1.0. Clearing the browser's site data or uninstalling the app can erase your progress — use **Settings → Export backup** regularly. Updating the app never deletes your progress.
@@ -43,19 +45,11 @@ npm run preview    # serve dist/ at http://localhost:4173
 
 ## Deploy
 
-The build in `dist/` is fully static and uses relative paths, so it works at a domain root or in a sub-folder.
+Official hosting: **Cloudflare Pages** → https://focus-coffee.pages.dev
 
-### GitHub Pages (automatic, recommended)
-1. Push this repository to GitHub (branch `main`).
-2. In the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. Every push to `main` runs lint, type check, tests and build ([.github/workflows/deploy.yml](.github/workflows/deploy.yml)) and publishes to `https://<user>.github.io/focus-coffee/`.
+Cloudflare is connected to this repository and builds every push to `main` (`npm run build` → `dist/`). GitHub Actions runs lint, type check, tests and build on every push and pull request. Full settings, headers, rollback and the release checklist: **[docs/DEPLOY.md](docs/DEPLOY.md)**.
 
-### Cloudflare Pages
-1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git** → choose this repository.
-2. Build command: `npm run build` · Output directory: `dist` · Environment variable `NODE_VERSION=22`.
-
-### Any static host
-Run `npm run build` and upload the contents of `dist/`. Serve `sw.js` with `Cache-Control: no-cache` if your host allows it.
+The build is fully static with relative paths, so `dist/` can also be uploaded to any static host.
 
 ## Install on your phone
 - **Android (Chrome):** open the link → menu ⋮ → *Install app* / *Add to Home screen* (or **Settings → Install app** inside Focus Coffee).

@@ -58,7 +58,8 @@ Purely additive fields can also be handled by `normalizeState` defaults.
 
 ## Service worker / updates
 - At build time `vite.config.ts` writes `dist/sw.js` with the exact list of built files and a content hash as its version.
-- Install precaches the app shell; navigation is network-first with offline fallback; static assets are cache-first.
+- Install precaches the app shell (under `./`, never the redirected `/index.html`) and stores every response un-redirected; navigation is network-first with offline fallback; static assets are cache-first.
+- The page reloads only after the user taps **Update** (not when the first install claims the page).
 - A new version shows an "Update" button; activating it only swaps code caches. **IndexedDB is never touched by updates.**
 
 ## Café scene

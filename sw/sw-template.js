@@ -6,8 +6,26 @@ const VERSION = '__VERSION__';
 const CACHE = `focus-coffee-${VERSION}`;
 const PRECACHE = __PRECACHE__;
 
+// Hosts such as Cloudflare Pages redirect /index.html to /. Browsers refuse redirected
+// responses for navigations, so every precached response is stored un-redirected.
+async function cleanResponse(res) {
+  if (!res.redirected) return res;
+  const body = await res.blob();
+  return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)));
+  event.waitUntil(
+    caches.open(CACHE).then((cache) =>
+      Promise.all(
+        PRECACHE.map(async (url) => {
+          const res = await fetch(url, { cache: 'reload' });
+          if (!res.ok) throw new Error(`Precache failed: ${url} (${res.status})`);
+          await cache.put(url, await cleanResponse(res));
+        }),
+      ),
+    ),
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -33,12 +51,14 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', copy));
+        .then(async (res) => {
+          if (res.ok) {
+            const copy = await cleanResponse(res.clone());
+            caches.open(CACHE).then((c) => c.put('./', copy));
+          }
           return res;
         })
-        .catch(() => caches.match('./index.html', { ignoreSearch: true })),
+        .catch(() => caches.match('./', { ignoreSearch: true })),
     );
     return;
   }

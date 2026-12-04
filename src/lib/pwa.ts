@@ -46,8 +46,12 @@ export function registerServiceWorker(onUpdate: (apply: () => void) => void): vo
   window.addEventListener('load', async () => {
     try {
       const reg = await navigator.serviceWorker.register('sw.js');
+      // Reload only when the user accepted an update. The first install also fires
+      // controllerchange (clients.claim) and must not reload a page mid-onboarding.
+      let updateAccepted = false;
       const offer = (w: ServiceWorker) =>
         onUpdate(() => {
+          updateAccepted = true;
           w.postMessage({ type: 'SKIP_WAITING' });
         });
       if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
@@ -59,7 +63,7 @@ export function registerServiceWorker(onUpdate: (apply: () => void) => void): vo
       });
       let reloading = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloading) return;
+        if (reloading || !updateAccepted) return;
         reloading = true;
         window.location.reload();
       });
