@@ -46,6 +46,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // The purchase-verification API (Cloudflare Worker) is always live, never cached.
+  if (url.pathname.startsWith(new URL(self.registration.scope).pathname + 'api/')) return;
 
   // Other pages on the site (privacy policy, terms): plain network, never stored as the app shell.
   const scope = new URL(self.registration.scope).pathname;

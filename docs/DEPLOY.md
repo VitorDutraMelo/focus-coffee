@@ -26,6 +26,12 @@ Focus Coffee is hosted on **Cloudflare Pages** (free plan, automatic HTTPS), con
 - **Service worker:** `dist/sw.js` is generated at build time with the exact list of files and a content hash. Cloudflare redirects `/index.html` → `/` (308); the worker therefore caches the app shell under `./` and stores every response un-redirected, which browsers require for offline navigation.
 - **Data:** user progress lives in each browser's IndexedDB on the user's device. Deployments never touch it.
 
+## Worker API (V1.2)
+`wrangler.jsonc` points `main` at `src/server/worker.ts`. Requests to `/api/*` run the Worker first (`run_worker_first`); everything else is served from the static assets (`ASSETS` binding) exactly as before.
+- `GET /api/health` → `{ ok, verification: "configured" | "not_configured" }`
+- `POST /api/verify` → checks a Google Play purchase token (see docs/MONETIZATION.md)
+- The secret `GOOGLE_SERVICE_ACCOUNT` is set in the Cloudflare dashboard (Settings → Variables and secrets), never in the repository. The service worker never caches `/api/`.
+
 ## Setting it up (one time)
 1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git**.
 2. Authorise the **Cloudflare Workers and Pages** GitHub app for `VitorDutraMelo/focus-coffee`.
