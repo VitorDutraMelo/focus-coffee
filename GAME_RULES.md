@@ -46,13 +46,13 @@ Longer sessions never pay less than shorter ones (tested).
 
 ## 3b. Premium, theme packs and ads (V1.2, Android app)
 - Coins still cannot be bought with money. Everything sold for coins stays sold for coins; no free item was moved behind a payment.
-- **Premium** (Google Play subscription, monthly or yearly): no ads, 5 exclusive golden items and +10% coins on every completed focus session (rounded down; 60 min → 55 instead of 50). Breaks pay nothing, as before.
-- **Theme packs** (one-time Google Play purchases): Sakura, Cosy Winter and Starlight, 5 items each.
+- **Premium** (Google Play subscription; reference prices £2.99/month and £24.99/year, Google Play shows the localised price): no ads, the exclusive Starlight collection (5 items) and more coins (below).
+- **Premium coin rule** — the only rule that changes how many coins anyone receives: a completed focus session pays `base + floor(base × 10%)` while Premium is active at the moment the session completes, where `base` is the normal reward from section 1. Examples: 25 min → 15 + 1 = 16; 50 min → 35 + 3 = 38; 60 min → 50 + 5 = 55. Breaks, missions, achievements, rewarded videos and every other source pay exactly the same as for free players, and the bonus is never applied retroactively. When Premium ends, new sessions pay the normal amount; coins already earned are kept.
+- **Theme packs** (one-time Google Play purchases, 5 items each): Japanese Coffee, London Coffee, Christmas Coffee and Luxury Coffee.
 - Paid items cannot be bought with coins and are never stored as "owned": access comes from purchases verified with Google Play. When Premium ends or a pack is refunded, its equipped items are swapped back to the free starter item (or emptied for optional slots); coins and progress are kept.
 - Purchases are never part of a backup file; they are restored from the Google Play account.
-- **Rewarded video** (optional): +25 coins, up to 3 per day; each reward is paid once.
-- **Interstitial**: shown only after a session ends (never during focus), at most once every 3 focus sessions and 15 minutes apart, and never in the first two days after installing.
-- Premium users see no ads of any kind. The web app has no ads and no purchases.
+- **Rewarded video** (optional, the only ad format): +25 coins, up to 5 per day (resets at local midnight); each reward is paid once, only when the video is watched to the end. It is never offered while a focus session is running or paused, and it never starts by itself.
+- There are no interstitial, banner or app-open ads. Premium users see no ads at all. The web app has no ads and no purchases.
 
 ## 4. Levels
 - 1 XP per completed focus minute.

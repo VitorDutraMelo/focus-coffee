@@ -48,12 +48,12 @@ Focus Coffee is a focus and Pomodoro timer with a gentle game on top: every focu
 
 👑 FOCUS COFFEE PREMIUM (OPTIONAL)
 • No ads
-• 5 exclusive golden items
+• The exclusive Starlight collection (5 items)
 • +10% coins on every focus session
 • Monthly or yearly subscription through Google Play, cancel any time
 
 🌸 THEME PACKS
-• Sakura, Cosy Winter and Starlight: 5 new items each
+• Japanese Coffee, London Coffee, Christmas Coffee and Luxury Coffee: 5 new items each
 • One-time purchase, yours to keep and restorable on the same Google account
 
-Free to download and use. Contains ads (an optional video earns extra coins) and optional purchases. Everything earned with coins stays free.
+Free to download and use. Contains ads: only optional videos that earn extra coins, never during focus, and optional purchases. Everything earned with coins stays free.

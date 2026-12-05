@@ -16,7 +16,7 @@ A cozy, gamified productivity app. Focus sessions earn virtual coins that you sp
 - **Statistics** — today/week/month/all time, daily and monthly charts, most productive hours, categories, 12-week calendar (each chart has a table view).
 - **Cosy** — dark mode, a café that follows the time of day, original synthesised ambient sounds.
 - **Data safety** — IndexedDB with additive migrations (updates never wipe progress), backup v2 with preview, safety copies you can restore, multi-tab protection.
-- **Premium & theme packs (Android)** — Google Play Billing (own native plugin) with server-side verification in the Cloudflare Worker; Premium removes ads, adds 5 golden items and +10% coins; 3 one-time theme packs with 15 new items; optional rewarded video and a light interstitial (AdMob with UMP consent).
+- **Premium & theme packs (Android)** — Google Play Billing (own native plugin) with server-side verification in the Cloudflare Worker; Premium (£2.99/month, £24.99/year reference) removes ads, adds the Starlight collection and +10% coins per focus session; 4 one-time theme packs (Japanese, London, Christmas, Luxury Coffee); optional rewarded video only, up to 5 a day, never during focus (AdMob with UMP consent).
 - **Android app** — Capacitor build with local notifications (session, break, daily and goal reminders), back button, edge-to-edge, splash, themed icon, share-sheet backups. See [docs/ANDROID.md](docs/ANDROID.md).
 
 **App:** served by the Cloudflare Worker `focus-coffee` (Workers Builds deploys every push to `main`).

@@ -48,12 +48,12 @@ O Focus Coffee é um timer de foco e Pomodoro com um toque de jogo: cada minuto 
 
 👑 FOCUS COFFEE PREMIUM (OPCIONAL)
 • Sem anúncios
-• 5 itens dourados exclusivos
+• Coleção exclusiva Luz das Estrelas (5 itens)
 • +10% de moedas em toda sessão de foco
 • Assinatura mensal ou anual pela Google Play, cancele quando quiser
 
 🌸 PACOTES TEMÁTICOS
-• Sakura, Inverno Aconchegante e Luz das Estrelas: 5 itens novos cada
+• Japanese Coffee, London Coffee, Christmas Coffee e Luxury Coffee: 5 itens novos cada
 • Compra única, sua para sempre e restaurável na mesma conta Google
 
-Grátis para baixar e usar. Contém anúncios (um vídeo opcional rende moedas extras) e compras opcionais. Tudo o que é ganho com moedas continua gratuito.
+Grátis para baixar e usar. Contém anúncios: só vídeos opcionais que rendem moedas extras, nunca durante o foco, e compras opcionais. Tudo o que é ganho com moedas continua gratuito.

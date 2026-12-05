@@ -4,11 +4,11 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [1.2.0] — 2026-12-05 — Monetization Edition
 ### Added
-- **Focus Coffee Premium** (Google Play subscription `premium`, base plans `monthly` and `yearly`): no ads, 5 exclusive golden items (machine, throne chair, crystal table, gold marble floor, lucky cat) and +10% coins per focus session. New Premium screen, crown entry in the navigation and Home, Premium tab in the shop, manage/restore in Settings.
-- **Theme packs** (one-time products `pack_sakura`, `pack_winter`, `pack_starlight`): 15 new original items with their own wall and floor patterns.
+- **Focus Coffee Premium** (Google Play subscription `premium`, base plans `monthly` £2.99 and `yearly` £24.99 reference prices; the localised Google Play price is always shown when available): no ads, the exclusive Starlight collection (5 items) and +10% coins per completed focus session. New Premium screen, crown entry in the navigation and Home, Premium tab in the shop, manage/restore in Settings.
+- **4 theme packs** (one-time products `pack_japanese`, `pack_london`, `pack_christmas`, `pack_luxury`): Japanese Coffee, London Coffee, Christmas Coffee and Luxury Coffee, 5 original items each.
 - **Google Play Billing**: own Capacitor plugin on Play Billing Library 9.1 (products, purchase, pending purchases, restore, acknowledge, manage subscription).
 - **Purchase verification**: the Cloudflare Worker now serves `/api/verify`, which checks purchase tokens with the Google Play Developer API using a service account stored as a Cloudflare secret, and acknowledges them. Works without the server too (provisional unlock, re-checked later).
-- **AdMob** (via `@capacitor-community/admob`) with Google UMP consent: optional rewarded video (+25 coins, 3 per day) and an interstitial at most every 3 sessions, only after a session. Ad privacy choices in Settings.
+- **AdMob** (via `@capacitor-community/admob`) with Google UMP consent: an optional rewarded video is the only ad (+25 coins, up to 5 per day, never offered during a focus session, never for Premium). No interstitial, banner or app-open ads. Ad privacy choices in Settings.
 - Tests for entitlements, paid-item access and revocation, Premium bonus, ad limits and pacing, schema v4, backup stripping, client and server verification.
 
 ### Changed
@@ -17,6 +17,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Android versionCode 10200, versionName 1.2.0.
 
 ### Security
+- Without a server answer, a purchase unlocks for at most 3 days at a time; when the server is set up but unreachable, only recent or previously verified purchases are honoured.
+- The device acknowledges genuine purchases too, so a server failure never leads to an automatic Google refund.
+- Premium-only items are removed as soon as Premium expires, even while the app is open.
 - Backups never carry purchases; importing one cannot unlock paid items.
 - Paid items are not in the coin catalogue and are never marked as owned; access is derived from verified purchases only.
 
