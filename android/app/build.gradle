@@ -17,7 +17,7 @@ android {
         versionCode 10200
         versionName "1.2.0"
         // AdMob app id: set FC_ADMOB_APP_ID (GitHub variable) for production; Google's sample id otherwise.
-        resValue "string", "admob_app_id", (System.getenv("FC_ADMOB_APP_ID") ?: "ca-app-pub-3940256099942544~3347511713")
+        manifestPlaceholders = [admobAppId: (System.getenv("FC_ADMOB_APP_ID") ?: "ca-app-pub-3940256099942544~3347511713")]
         targetSdkVersion rootProject.ext.targetSdkVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
