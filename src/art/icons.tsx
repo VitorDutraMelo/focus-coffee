@@ -234,3 +234,8 @@ export const IconBox = (p: P) => (
     <path d="M4 8l8 4 8-4M12 12v8" />
   </Icon>
 );
+export const IconCrown = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 18h16M4.5 15.5 3 7l5 4 4-6 4 6 5-4-1.5 8.5z" />
+  </Icon>
+);

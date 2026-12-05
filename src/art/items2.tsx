@@ -5,7 +5,7 @@
 import type { ReactElement } from 'react';
 
 type Draw = () => ReactElement;
-const SH = <ellipse cx="50" cy="96" rx="34" ry="4" fill="#000" opacity="0.13" />;
+export const SH = <ellipse cx="50" cy="96" rx="34" ry="4" fill="#000" opacity="0.13" />;
 
 /* --------------------------------- tables ---------------------------------- */
 const TablePink: Draw = () => (
@@ -64,7 +64,7 @@ const ChairRattan: Draw = () => (
 );
 
 /* ---------------------------------- sofas ---------------------------------- */
-function Sofa({ body, shade, light, tufted = false, leg = '#6F4E37' }: { body: string; shade: string; light: string; tufted?: boolean; leg?: string }) {
+export function Sofa({ body, shade, light, tufted = false, leg = '#6F4E37' }: { body: string; shade: string; light: string; tufted?: boolean; leg?: string }) {
   return (
     <g>
       {SH}
@@ -111,7 +111,7 @@ const SofaGreen: Draw = () => (
 );
 
 /* --------------------------------- plants ---------------------------------- */
-function Planter({ color, rim }: { color: string; rim: string }) {
+export function Planter({ color, rim }: { color: string; rim: string }) {
   return (
     <g>
       {SH}
@@ -304,7 +304,7 @@ const RugLeaf: Draw = () => (
 );
 
 /* ---------------------------------- frames --------------------------------- */
-function Frame({ children, wood = '#B57F4E', bg = '#FFF4E6' }: { children: ReactElement; wood?: string; bg?: string }) {
+export function Frame({ children, wood = '#B57F4E', bg = '#FFF4E6' }: { children: ReactElement; wood?: string; bg?: string }) {
   return (
     <g>
       <rect x="8" y="8" width="84" height="84" rx="6" fill={wood} />

@@ -468,3 +468,21 @@ export function MugArt({ id, size = 48, owned = true }: { id: string; size?: num
     </svg>
   );
 }
+
+/** Golden crown used for Premium (original art). */
+export function CrownArt({ size = 40 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">
+      <ellipse cx="24" cy="42" rx="16" ry="3" fill="#000" opacity="0.12" />
+      <path d="M8 34 5 14l10 8 9-13 9 13 10-8-3 20z" fill="#FFC83D" stroke="#E8A91E" strokeWidth="2" strokeLinejoin="round" />
+      <rect x="8" y="33" width="32" height="6" rx="2" fill="#E8A91E" />
+      <circle cx="24" cy="24" r="3.4" fill="#7A5AF8" />
+      <circle cx="14" cy="27" r="2.4" fill="#F25F5C" />
+      <circle cx="34" cy="27" r="2.4" fill="#4FA85A" />
+      <circle cx="5" cy="14" r="2.4" fill="#FFE08A" />
+      <circle cx="24" cy="9" r="2.4" fill="#FFE08A" />
+      <circle cx="43" cy="14" r="2.4" fill="#FFE08A" />
+      <path d="M12 31q12-3 24 0" stroke="#FFF4C2" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+    </svg>
+  );
+}
