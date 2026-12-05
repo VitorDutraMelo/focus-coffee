@@ -185,8 +185,9 @@ export interface Transaction {
   id: string;
   type: 'earn' | 'spend';
   amount: number;
-  /** 'session' for focus rewards, 'purchase' for shop purchases, 'mission' for claimed missions. */
-  reason: 'session' | 'purchase' | 'mission';
+  /** 'session' for focus rewards, 'purchase' for shop purchases, 'mission' for claimed missions,
+   *  'ad' for an optional rewarded ad (V1.2). */
+  reason: 'session' | 'purchase' | 'mission' | 'ad';
   /** Session id or item id this transaction belongs to. Used to block duplicates. */
   refId: string;
   at: number;
@@ -236,4 +237,34 @@ export interface GameState {
   /** Highest café stage already celebrated. Since schema v3. */
   stageSeen: number;
   pendingCelebrations: Celebration[];
+  /** Google Play purchases confirmed for this device. Since schema v4 (V1.2). Never imported from backups. */
+  entitlements: Entitlements;
+  /** Ad pacing (rewarded daily cap, interstitial spacing). Since schema v4. */
+  ads: AdState;
+}
+
+export type PackId = 'pack_sakura' | 'pack_winter' | 'pack_starlight';
+export type PremiumPlan = 'monthly' | 'yearly';
+
+export interface Entitlements {
+  premium: {
+    active: boolean;
+    plan: PremiumPlan | null;
+    /** Expiry reported by Google Play (epoch ms), or null when unknown. */
+    until: number | null;
+    autoRenewing: boolean;
+  };
+  packs: PackId[];
+  /** Products granted before the server could confirm them (offline / server not configured). */
+  provisional: string[];
+  /** Last successful check with Google Play / the verification server. */
+  checkedAt: number | null;
+}
+
+export interface AdState {
+  /** Day (YYYY-MM-DD) the rewarded counter refers to. */
+  rewardedDay: string;
+  rewardedCount: number;
+  focusSinceInterstitial: number;
+  lastInterstitialAt: number;
 }

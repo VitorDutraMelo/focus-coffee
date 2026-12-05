@@ -10,9 +10,10 @@ import { defaultPet, isValidPet, isValidStyle } from '../domain/customize';
 import { levelFromXp } from '../domain/economy';
 import { stageFor } from '../domain/evolution';
 import { defaultGoals, isValidGoal } from '../domain/goals';
+import { defaultAds, defaultEntitlements, getPaidItem, hasAccess, sanitizeAds, sanitizeEntitlements } from '../domain/monetization';
 import type { GameState } from '../domain/types';
 
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 
 export type Migration = (data: Record<string, unknown>) => Record<string, unknown>;
 
@@ -49,6 +50,8 @@ export const MIGRATIONS: Record<number, Migration> = {
       pendingCelebrations: [],
     };
   },
+  // v3 → v4 (V1.2): Google Play entitlements (empty until the store confirms a purchase) and ad pacing.
+  3: (d) => ({ ...d, entitlements: defaultEntitlements(), ads: defaultAds() }),
 };
 
 export class MigrationError extends Error {}
@@ -88,12 +91,15 @@ export function normalizeState(raw: Record<string, unknown>): GameState {
   s.stageSeen = typeof s.stageSeen === 'number' ? s.stageSeen : 1;
   s.pendingCelebrations = [...(s.pendingCelebrations ?? [])];
   s.settings = sanitizeSettings({ ...base.settings, ...s.settings });
+  s.entitlements = sanitizeEntitlements(s.entitlements);
+  s.ads = sanitizeAds(s.ads);
   s.wallet = { ...base.wallet, ...s.wallet };
-  const owned = new Set([...STARTER_OWNED, ...(s.cafe?.owned ?? []).filter((id) => getItem(id))]);
+  const owned = new Set([...STARTER_OWNED, ...(s.cafe?.owned ?? []).filter((id) => getItem(id) && !getPaidItem(id))]);
   const equipped: GameState['cafe']['equipped'] = { ...STARTER_EQUIPPED };
   for (const [cat, id] of Object.entries(s.cafe?.equipped ?? {})) {
     const item = getItem(id);
-    if (item && item.category === cat && owned.has(id)) equipped[item.category] = id;
+    const usable = getPaidItem(id) ? hasAccess({ ...s, cafe: { owned: [], equipped: {} as never } }, id, Date.now()) : owned.has(id);
+    if (item && item.category === cat && usable) equipped[item.category] = id;
   }
   s.cafe = { owned: [...owned], equipped };
   s.achievements = { ...(s.achievements ?? {}) };

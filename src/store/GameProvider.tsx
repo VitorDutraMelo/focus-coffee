@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createInitialState, reduce, type Action, type GameError } from '../domain/game';
 import { endsAt } from '../domain/timer';
+import { reconcileEquipped } from '../domain/monetization';
 import type { GameState, TimerKind } from '../domain/types';
 import { loadState, requestPersistentStorage, saveState, snapshot, StorageError } from '../storage/db';
 import { detectLocale, translate } from '../i18n';
@@ -114,8 +115,11 @@ export function GameProvider({ children, fallback }: { children: ReactNode; fall
         await savingRef.current;
         await snapshot(reason);
       }
-      stateRef.current = next;
-      setState(next);
+      // Purchases belong to this device's Google Play account, not to the imported/restored data.
+      const current = stateRef.current;
+      const merged = current ? reconcileEquipped({ ...next, entitlements: current.entitlements }, Date.now()) : next;
+      stateRef.current = merged;
+      setState(merged);
       persist();
       await savingRef.current;
     },

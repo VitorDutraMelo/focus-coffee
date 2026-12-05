@@ -1,3 +1,4 @@
+import { defaultEntitlements } from '../domain/monetization';
 import type { GameState } from '../domain/types';
 import { CURRENT_SCHEMA_VERSION, migrate, normalizeState } from './migrations';
 import { validateState } from './validate';
@@ -47,7 +48,8 @@ export interface ParsedBackup {
 
 export function createBackup(state: GameState, now = Date.now()): BackupFile {
   // UI queues are transient; don't carry them into another device/install.
-  const clean: GameState = { ...state, pendingReward: null, pendingAchievements: [], pendingCelebrations: [] };
+  // Purchases are never written to a backup: Google Play is their only source (no sharing premium by file).
+  const clean: GameState = { ...state, pendingReward: null, pendingAchievements: [], pendingCelebrations: [], entitlements: defaultEntitlements() };
   return {
     app: BACKUP_APP_ID,
     format: BACKUP_FORMAT,
@@ -104,7 +106,8 @@ export function inspectBackup(text: string): ParsedBackup {
   } catch (e) {
     throw new ImportError('invalidData', (e as Error).message);
   }
-  const state: GameState = { ...normalizeState(migrated), pendingReward: null, pendingAchievements: [], pendingCelebrations: [] };
+  // Purchases never travel in a backup: drop them before normalising, so paid items equipped in the file revert to free ones.
+  const state: GameState = { ...normalizeState({ ...migrated, entitlements: defaultEntitlements() }), pendingReward: null, pendingAchievements: [], pendingCelebrations: [] };
   return {
     state,
     schemaVersion: b.schemaVersion,

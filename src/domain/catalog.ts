@@ -11,8 +11,10 @@ export interface ShopItem {
   /** Requirements before the item can be bought (coins are always the only currency). */
   unlock?: { level?: number; stage?: number; achievement?: AchievementId };
   theme?: ItemTheme;
-  /** Reserved for a future optional Premium pack. No item is premium in V1.1. */
+  /** Coin items are never premium. Items sold for real money live in PAID_ITEMS (monetization.ts). */
   premium?: false;
+  /** Set only on PAID_ITEMS: the pack or the Premium subscription that unlocks the item. */
+  paid?: string;
 }
 
 export const CORE_CATEGORIES: CoreCategory[] = ['tables', 'chairs', 'plants', 'lighting', 'machines', 'decor', 'walls', 'floors', 'rugs', 'shelves'];
@@ -127,8 +129,15 @@ export const CATALOG: ShopItem[] = [
 
 const BY_ID = new Map(CATALOG.map((i) => [i.id, i]));
 
+// Paid items (V1.2) are registered here so the café can draw and equip them; the coin
+// catalogue (CATALOG) itself never contains anything sold for real money.
+const PAID_REGISTRY = new Map<string, ShopItem>();
+export function registerPaidItems(items: ShopItem[]): void {
+  for (const i of items) PAID_REGISTRY.set(i.id, i);
+}
+
 export function getItem(id: string): ShopItem | undefined {
-  return BY_ID.get(id);
+  return BY_ID.get(id) ?? PAID_REGISTRY.get(id);
 }
 
 export const STARTER_EQUIPPED: Equipped = {

@@ -7,6 +7,7 @@ import { defaultPet, isValidPet, isValidStyle, optionLocked } from './customize'
 import { cafeStage } from './evolution';
 import { defaultGoals, goalCelebrations, isValidGoal } from './goals';
 import { activeMissions, nextCollectible } from './missions';
+import { AD_DAILY_CAP, AD_REWARD_COINS, defaultAds, defaultEntitlements, getPaidItem, hasAccess, isPremium, reconcileEquipped, rewardedLeft, sanitizeEntitlements, sessionCoins } from './monetization';
 import { dayKey } from './stats';
 import { coinsForMinutes, isValidCustomMinutes, levelFromXp, PRESET_MINUTES, xpForMinutes } from './economy';
 import { AUTO_FOCUS_GRACE_MS, CHIMES, DEFAULT_NOTIFY, DEFAULT_TIMER, LIMITS, MODES, nextInCycle, sanitizeNotifyPrefs, sanitizeTimerPrefs } from './timerModes';
@@ -26,6 +27,7 @@ import type {
   TaskPriority,
   TimerKind,
   TimerMode,
+  Entitlements,
 } from './types';
 
 export function createInitialState(locale: Locale = 'en-GB', now = Date.now()): GameState {
@@ -49,6 +51,8 @@ export function createInitialState(locale: Locale = 'en-GB', now = Date.now()): 
     collectibles: [],
     stageSeen: 1,
     pendingCelebrations: [],
+    entitlements: defaultEntitlements(),
+    ads: defaultAds(),
   };
 }
 
@@ -76,13 +80,18 @@ export type Action =
   | { type: 'toggleTask'; id: string; now: number }
   | { type: 'deleteTask'; id: string }
   | { type: 'buyItem'; itemId: string; now: number; txId: string }
-  | { type: 'equipItem'; itemId: string }
+  | { type: 'equipItem'; itemId: string; now?: number }
   | { type: 'unequipItem'; category: OptionalCategory }
   | { type: 'setGoals'; daily: number; weekly: number; restDays: number[]; now: number }
   | { type: 'claimMission'; key: string; now: number }
   | { type: 'setStyle'; style: AvatarStyle | null; now: number }
   | { type: 'setPet'; pet: PetStyle; now: number }
-  | { type: 'dismissCelebration' };
+  | { type: 'dismissCelebration' }
+  /** V1.2: purchases confirmed by Google Play (and the verification server). */
+  | { type: 'setEntitlements'; entitlements: Entitlements; now: number }
+  /** V1.2: the user watched an optional rewarded ad to the end. `rewardId` makes it pay once. */
+  | { type: 'adReward'; rewardId: string; now: number }
+  | { type: 'interstitialShown'; now: number };
 
 export type ActionResult = { state: GameState; error?: GameError };
 
@@ -98,7 +107,9 @@ export type GameError =
   | 'invalidGoal'
   | 'missionNotReady'
   | 'alreadyClaimed'
-  | 'invalidStyle';
+  | 'invalidStyle'
+  | 'paidItem'
+  | 'adLimit';
 
 function isValidTimer(kind: TimerKind, minutes: number): boolean {
   // Breaks are configurable (V1.1) but never pay anything.
@@ -142,7 +153,7 @@ function completeTimer(state: GameState, now: number): GameState {
   const endedAt = t.startedAt + t.pausedTotalMs + t.minutes * 60_000;
   const isFocus = t.kind === 'focus';
   const category = t.taskId ? state.tasks.find((x) => x.id === t.taskId)?.category : undefined;
-  const coins = isFocus ? coinsForMinutes(t.minutes) : 0;
+  const coins = isFocus ? sessionCoins(coinsForMinutes(t.minutes), isPremium(state, now)) : 0;
   const xp = isFocus ? xpForMinutes(t.minutes) : 0;
   const record: SessionRecord = {
     id: t.id,
@@ -178,6 +189,7 @@ function completeTimer(state: GameState, now: number): GameState {
         ? state.tasks.map((task) => (task.id === t.taskId ? { ...task, focusMinutes: task.focusMinutes + t.minutes } : task))
         : state.tasks,
       pendingReward: { sessionId: t.id, coins, xp, leveledUpTo: after > before ? after : null },
+      ads: { ...state.ads, focusSinceInterstitial: state.ads.focusSinceInterstitial + 1 },
     };
     next = { ...next, bestStreak: Math.max(next.bestStreak, currentStreak(next.sessions, now, next.goals.restDays)) };
     next = { ...next, pendingCelebrations: [...next.pendingCelebrations, ...goalCelebrations(state, next, now)] };
@@ -332,6 +344,8 @@ export function reduce(state: GameState, action: Action): ActionResult {
     case 'buyItem': {
       const item = getItem(action.itemId);
       if (!item) return { state, error: 'unknownItem' };
+      // Paid items come from Google Play purchases only, never from coins.
+      if (getPaidItem(item.id)) return { state, error: 'paidItem' };
       if (state.cafe.owned.includes(item.id)) return { state, error: 'alreadyOwned' };
       if (lockReason(item, { level: levelFromXp(state.xp).level, stage: cafeStage(state), achievements: state.achievements })) return { state, error: 'locked' };
       if (state.wallet.balance < item.price) return { state, error: 'insufficientFunds' };
@@ -357,7 +371,7 @@ export function reduce(state: GameState, action: Action): ActionResult {
     case 'equipItem': {
       const item = getItem(action.itemId);
       if (!item) return { state, error: 'unknownItem' };
-      if (!state.cafe.owned.includes(item.id)) return { state, error: 'notOwned' };
+      if (!hasAccess(state, item.id, action.now ?? Date.now())) return { state, error: getPaidItem(item.id) ? 'paidItem' : 'notOwned' };
       return { state: { ...state, cafe: { ...state.cafe, equipped: { ...state.cafe.equipped, [item.category]: item.id } } } };
     }
     case 'unequipItem': {
@@ -418,6 +432,27 @@ export function reduce(state: GameState, action: Action): ActionResult {
     }
     case 'dismissCelebration':
       return { state: { ...state, pendingCelebrations: state.pendingCelebrations.slice(1) } };
+
+    case 'setEntitlements': {
+      const next = { ...state, entitlements: sanitizeEntitlements(action.entitlements) };
+      return { state: reconcileEquipped(next, action.now) };
+    }
+    case 'adReward': {
+      if (state.transactions.some((tx) => tx.reason === 'ad' && tx.refId === action.rewardId)) return { state, error: 'alreadyClaimed' };
+      if (rewardedLeft(state, action.now) <= 0) return { state, error: 'adLimit' };
+      const today = dayKey(action.now);
+      const used = state.ads.rewardedDay === today ? state.ads.rewardedCount : 0;
+      return {
+        state: {
+          ...state,
+          wallet: { ...state.wallet, balance: state.wallet.balance + AD_REWARD_COINS, totalEarned: state.wallet.totalEarned + AD_REWARD_COINS },
+          transactions: [...state.transactions, { id: `tx-${action.rewardId}`, type: 'earn', amount: AD_REWARD_COINS, reason: 'ad', refId: action.rewardId, at: action.now }],
+          ads: { ...state.ads, rewardedDay: today, rewardedCount: Math.min(AD_DAILY_CAP, used + 1) },
+        },
+      };
+    }
+    case 'interstitialShown':
+      return { state: { ...state, ads: { ...state.ads, focusSinceInterstitial: 0, lastInterstitialAt: action.now } } };
   }
 }
 

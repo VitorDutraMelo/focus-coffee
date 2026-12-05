@@ -86,7 +86,7 @@ describe('shop catalogue (V1.1)', () => {
 describe('schema v3 migration', () => {
   it('migrates a V1.0 backup to v3 without losing anything', () => {
     const s = parseBackup(v1Backup);
-    expect(CURRENT_SCHEMA_VERSION).toBe(3);
+    expect(CURRENT_SCHEMA_VERSION).toBeGreaterThanOrEqual(3);
     expect(s.wallet).toEqual({ balance: 155, totalEarned: 955, totalSpent: 800 });
     expect(s.cafe.equipped.chairs).toBe('chair-armchair');
     expect(s.goals).toMatchObject({ daily: 25, weekly: 150, restDays: [] });
