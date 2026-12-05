@@ -2,12 +2,16 @@
 import { IconCheck, IconCrown, IconLock } from '../art/icons';
 import { CrownArt } from '../art/illustrations';
 import { ItemArt } from '../art/items';
-import { hasAccess, isPremium, ownsPack, PACKS, PREMIUM_ITEMS } from '../domain/monetization';
+import { hasAccess, isPremium, ownsPack, PACKS, PREMIUM_ITEMS, REFERENCE_PRICES_GBP } from '../domain/monetization';
 import { useI18n } from '../i18n';
 import { navigate } from '../lib/router';
 import { purchase, useStore } from '../monetization/store';
 import { useGame } from '../store/GameProvider';
 import { Button, useToast } from './ui';
+
+/** Formats a reference price (GBP) for display when Google Play has no localised price. */
+export const referencePrice = (key: keyof typeof REFERENCE_PRICES_GBP, locale: string) =>
+  new Intl.NumberFormat(locale, { style: 'currency', currency: 'GBP' }).format(REFERENCE_PRICES_GBP[key]);
 
 export function useStoreMessages() {
   const { t } = useI18n();
@@ -69,7 +73,7 @@ function useEquip(onPreview?: (id: string | null) => void) {
 
 export function PacksList({ onPreview }: { onPreview?: (id: string | null) => void }) {
   const { state } = useGame();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const store = useStore();
   const equip = useEquip(onPreview);
   return (
@@ -105,6 +109,7 @@ export function PacksList({ onPreview }: { onPreview?: (id: string | null) => vo
                     {price ? t('packs.buy', { price }) : store.status === 'loading' ? t('premium.loading') : t('premium.unavailable')}
                   </Button>
                 ) : null}
+                {!owned && !price && <p className="mt-2 text-xs text-muted">{t('packs.reference', { price: referencePrice(p.id, locale) })}</p>}
               </div>
             </div>
           );

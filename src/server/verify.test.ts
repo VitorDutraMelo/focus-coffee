@@ -31,7 +31,7 @@ beforeEach(() => __resetTokenCacheForTests());
 describe('purchase verification server', () => {
   it('accepts only known products and well-formed tokens', () => {
     expect(parseVerifyRequest({ type: 'subs', productId: 'premium', purchaseToken: TOKEN })).toEqual({ type: 'subs', productId: 'premium', purchaseToken: TOKEN });
-    expect(parseVerifyRequest({ type: 'inapp', productId: 'pack_sakura', purchaseToken: TOKEN })?.productId).toBe('pack_sakura');
+    expect(parseVerifyRequest({ type: 'inapp', productId: 'pack_japanese', purchaseToken: TOKEN })?.productId).toBe('pack_japanese');
     expect(parseVerifyRequest({ type: 'inapp', productId: 'premium', purchaseToken: TOKEN })).toBeNull();
     expect(parseVerifyRequest({ type: 'inapp', productId: 'coins_9999', purchaseToken: TOKEN })).toBeNull();
     expect(parseVerifyRequest({ type: 'subs', productId: 'premium', purchaseToken: 'x' })).toBeNull();
@@ -54,18 +54,18 @@ describe('purchase verification server', () => {
   });
 
   it('only accepts completed one-time purchases', () => {
-    expect(interpretProduct('pack_winter', { purchaseState: 0, acknowledgementState: 0 })).toEqual({ valid: true, type: 'inapp', productId: 'pack_winter', pack: 'pack_winter', needsAck: true });
-    expect(interpretProduct('pack_winter', { purchaseState: 1 })).toEqual({ valid: false, reason: 'cancelled' });
-    expect(interpretProduct('pack_winter', { purchaseState: 2 })).toEqual({ valid: false, reason: 'pending' });
+    expect(interpretProduct('pack_christmas', { purchaseState: 0, acknowledgementState: 0 })).toEqual({ valid: true, type: 'inapp', productId: 'pack_christmas', pack: 'pack_christmas', needsAck: true });
+    expect(interpretProduct('pack_christmas', { purchaseState: 1 })).toEqual({ valid: false, reason: 'cancelled' });
+    expect(interpretProduct('pack_christmas', { purchaseState: 2 })).toEqual({ valid: false, reason: 'pending' });
   });
 
   it('signs a service-account JWT, verifies with Google Play and acknowledges', async () => {
     const sa = await serviceAccount();
-    const { fetcher, calls } = fakeGoogle({ '/purchases/products/pack_sakura/tokens/': { purchaseState: 0, acknowledgementState: 0 } });
-    const r = await verifyPurchase({ type: 'inapp', productId: 'pack_sakura', purchaseToken: TOKEN }, sa, fetcher, NOW);
-    expect(r).toMatchObject({ valid: true, pack: 'pack_sakura' });
+    const { fetcher, calls } = fakeGoogle({ '/purchases/products/pack_japanese/tokens/': { purchaseState: 0, acknowledgementState: 0 } });
+    const r = await verifyPurchase({ type: 'inapp', productId: 'pack_japanese', purchaseToken: TOKEN }, sa, fetcher, NOW);
+    expect(r).toMatchObject({ valid: true, pack: 'pack_japanese' });
     expect(calls[0].url).toBe('https://oauth2.googleapis.com/token');
-    expect(calls.some((c) => c.url.includes('/applications/com.focuscoffee.app/purchases/products/pack_sakura/tokens/') && c.method === 'GET')).toBe(true);
+    expect(calls.some((c) => c.url.includes('/applications/com.focuscoffee.app/purchases/products/pack_japanese/tokens/') && c.method === 'GET')).toBe(true);
     expect(calls.some((c) => c.url.endsWith(':acknowledge') && c.method === 'POST')).toBe(true);
     // Unknown tokens are rejected, not trusted.
     const bad = await verifyPurchase({ type: 'subs', productId: 'premium', purchaseToken: TOKEN }, sa, fetcher, NOW);

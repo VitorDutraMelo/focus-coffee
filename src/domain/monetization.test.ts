@@ -7,22 +7,25 @@ import { CURRENT_SCHEMA_VERSION, migrate, normalizeState } from '../storage/migr
 import { focusSession, MIN, onboarded, run, T0 } from '../test/helpers';
 import { CATALOG, getItem, STARTER_OWNED } from './catalog';
 import { reduce } from './game';
+import { PACK_PRODUCTS } from '../server/verify';
+import adsSource from '../monetization/ads.ts?raw';
+import bridgeSource from '../monetization/bridge.ts?raw';
 import {
   AD_DAILY_CAP,
   AD_REWARD_COINS,
   defaultEntitlements,
   hasAccess,
-  INTERSTITIAL_EVERY,
   isPremium,
-  NO_INTERSTITIAL_FIRST_MS,
+  PACK_IDS,
   PACKS,
   PAID_ITEMS,
   PREMIUM_ITEMS,
+  REFERENCE_PRICES_GBP,
   rewardedLeft,
   sanitizeEntitlements,
   sessionCoins,
-  shouldShowInterstitial,
 } from './monetization';
+import { PROVISIONAL_MS } from '../monetization/entitlements';
 import type { Entitlements, GameState } from './types';
 
 const DAY = 86_400_000;
@@ -39,8 +42,19 @@ const purchase = (productId: string, over: Partial<PlayPurchase> = {}): PlayPurc
 });
 
 describe('paid content catalogue', () => {
-  it('adds 3 packs of 5 items and 5 Premium items, all with original art and both languages', () => {
-    expect(PACKS).toHaveLength(3);
+  it('has exactly the 4 theme packs, priced as agreed, and the server accepts the same products', () => {
+    expect(PACK_IDS).toEqual(['pack_japanese', 'pack_london', 'pack_christmas', 'pack_luxury']);
+    expect(translate('en-GB', 'packs.names.pack_japanese')).toBe('Japanese Coffee');
+    expect(translate('en-GB', 'packs.names.pack_london')).toBe('London Coffee');
+    expect(translate('en-GB', 'packs.names.pack_christmas')).toBe('Christmas Coffee');
+    expect(translate('en-GB', 'packs.names.pack_luxury')).toBe('Luxury Coffee');
+    expect([...PACK_PRODUCTS]).toEqual(PACK_IDS);
+    expect(REFERENCE_PRICES_GBP.monthly).toBe(2.99);
+    expect(REFERENCE_PRICES_GBP.yearly).toBe(24.99);
+  });
+
+  it('adds 4 packs of 5 items and 5 Premium items, all with original art and both languages', () => {
+    expect(PACKS).toHaveLength(4);
     for (const p of PACKS) expect(p.items).toHaveLength(5);
     expect(PREMIUM_ITEMS).toHaveLength(5);
     for (const item of PAID_ITEMS) {
@@ -65,7 +79,7 @@ describe('paid content catalogue', () => {
 
 describe('entitlements', () => {
   it('a pack unlocks its items; Premium unlocks Premium items while active', () => {
-    let s = withEnt(onboarded(), { ...defaultEntitlements(), packs: ['pack_winter'] });
+    let s = withEnt(onboarded(), { ...defaultEntitlements(), packs: ['pack_christmas'] });
     expect(hasAccess(s, 'decor-fireplace', T0)).toBe(true);
     expect(hasAccess(s, 'table-sakura', T0)).toBe(false);
     s = run(s, { type: 'equipItem', itemId: 'decor-fireplace', now: T0 });
@@ -73,12 +87,12 @@ describe('entitlements', () => {
     s = withEnt(s, premium(T0 + 30 * DAY));
     expect(isPremium(s, T0)).toBe(true);
     expect(isPremium(s, T0 + 31 * DAY)).toBe(false);
-    s = run(s, { type: 'equipItem', itemId: 'machine-gold', now: T0 });
-    expect(s.cafe.equipped.machines).toBe('machine-gold');
+    s = run(s, { type: 'equipItem', itemId: 'wall-galaxy', now: T0 });
+    expect(s.cafe.equipped.walls).toBe('wall-galaxy');
   });
 
   it('when Premium ends or a pack is refunded, the café goes back to free items and nothing else is lost', () => {
-    let s = withEnt(focusSession(onboarded(), 's1', 25, T0), { ...premium(), packs: ['pack_starlight'] });
+    let s = withEnt(focusSession(onboarded(), 's1', 25, T0), { ...premium(), packs: ['pack_luxury'] });
     s = run(s, { type: 'equipItem', itemId: 'machine-gold', now: T0 }, { type: 'equipItem', itemId: 'acc-telescope', now: T0 }, { type: 'equipItem', itemId: 'wall-galaxy', now: T0 });
     const coins = s.wallet.balance;
     s = withEnt(s, defaultEntitlements());
@@ -98,50 +112,68 @@ describe('entitlements', () => {
   });
 
   it('repairs bad entitlement data', () => {
-    expect(sanitizeEntitlements({ premium: { active: 'yes' }, packs: ['pack_sakura', 'pack_fake', 'pack_sakura'] })).toEqual({ ...defaultEntitlements(), packs: ['pack_sakura'] });
+    expect(sanitizeEntitlements({ premium: { active: 'yes' }, packs: ['pack_london', 'pack_fake', 'pack_london'] })).toEqual({ ...defaultEntitlements(), packs: ['pack_london'] });
     expect(sanitizeEntitlements(null)).toEqual(defaultEntitlements());
   });
 });
 
 describe('purchase verification on the device', () => {
   it('unlocks only what the server confirms', () => {
-    const ok = mergePurchase(defaultEntitlements(), purchase('pack_sakura'), { valid: true, type: 'inapp', productId: 'pack_sakura', pack: 'pack_sakura', needsAck: false }, T0);
-    expect(ok.packs).toEqual(['pack_sakura']);
+    const ok = mergePurchase(defaultEntitlements(), purchase('pack_japanese'), { valid: true, type: 'inapp', productId: 'pack_japanese', pack: 'pack_japanese', needsAck: false }, T0);
+    expect(ok.packs).toEqual(['pack_japanese']);
     expect(ok.provisional).toEqual([]);
-    const fake = mergePurchase(defaultEntitlements(), purchase('pack_sakura'), { valid: false, reason: 'unknown_token' }, T0);
+    const fake = mergePurchase(defaultEntitlements(), purchase('pack_japanese'), { valid: false, reason: 'unknown_token' }, T0);
     expect(fake.packs).toEqual([]);
   });
 
-  it('grants provisionally while the server is unreachable, and never for pending payments', () => {
-    const offline = mergePurchase(defaultEntitlements(), purchase('premium'), { error: 'network' }, T0);
-    expect(offline.premium.active).toBe(true);
+  it('grants provisionally (for 3 days at a time) while the server is not set up, never for pending payments', () => {
+    const offline = mergePurchase(defaultEntitlements(), purchase('premium'), { error: 'not_configured' }, T0);
+    expect(offline.premium).toMatchObject({ active: true, until: T0 + PROVISIONAL_MS });
     expect(offline.provisional).toEqual(['premium']);
-    const pending = mergePurchase(defaultEntitlements(), purchase('pack_winter', { purchaseState: 2 }), { error: 'network' }, T0);
+    expect(isPremium({ entitlements: offline }, T0 + PROVISIONAL_MS + 1)).toBe(false);
+    const pending = mergePurchase(defaultEntitlements(), purchase('pack_christmas', { purchaseState: 2 }), { error: 'not_configured' }, T0);
     expect(pending.packs).toEqual([]);
+  });
+
+  it('blocking the network cannot unlock old or unknown purchases (fraud protection)', () => {
+    const old = purchase('pack_luxury', { purchaseTime: T0 - 30 * DAY });
+    expect(mergePurchase(defaultEntitlements(), old, { error: 'network' }, T0).packs).toEqual([]);
+    // A purchase just made is honoured while the server is briefly unreachable…
+    expect(mergePurchase(defaultEntitlements(), purchase('pack_luxury'), { error: 'network' }, T0 + 60_000).packs).toEqual(['pack_luxury']);
+    // …and so is one this device already verified.
+    const verified = { ...defaultEntitlements(), packs: ['pack_luxury' as const] };
+    expect(buildEntitlements([old], () => ({ error: 'upstream' }), T0, verified).packs).toEqual(['pack_luxury']);
+    const sub = { ...premium(T0 + 10 * DAY) };
+    expect(buildEntitlements([purchase('premium', { purchaseTime: T0 - 60 * DAY })], () => ({ error: 'network' }), T0, sub).premium).toMatchObject({ active: true, until: T0 + 10 * DAY });
+    expect(buildEntitlements([purchase('premium', { purchaseTime: T0 - 60 * DAY })], () => ({ error: 'network' }), T0).premium.active).toBe(false);
+  });
+
+  it('cancelled subscriptions stay until the paid period ends; expired or revoked ones unlock nothing', () => {
+    const cancelled = mergePurchase(defaultEntitlements(), purchase('premium'), { valid: true, type: 'subs', productId: 'premium', premium: { active: true, plan: 'monthly', until: T0 + 5 * DAY, autoRenewing: false }, needsAck: false }, T0);
+    expect(isPremium({ entitlements: cancelled }, T0 + 4 * DAY)).toBe(true);
+    expect(isPremium({ entitlements: cancelled }, T0 + 6 * DAY)).toBe(false);
+    const expired = mergePurchase(defaultEntitlements(), purchase('premium'), { valid: true, type: 'subs', productId: 'premium', premium: { active: false, plan: 'monthly', until: T0 - DAY, autoRenewing: false }, needsAck: false }, T0);
+    expect(isPremium({ entitlements: expired }, T0)).toBe(false);
   });
 
   it('a restore rebuilds everything from Google Play (expired or refunded items disappear)', () => {
     const verified = buildEntitlements(
-      [purchase('premium'), purchase('pack_winter')],
+      [purchase('premium'), purchase('pack_london')],
       (p) =>
         p.productIds[0] === 'premium'
           ? { valid: true, type: 'subs', productId: 'premium', premium: { active: true, plan: 'yearly', until: T0 + 365 * DAY, autoRenewing: true }, needsAck: false }
-          : { valid: true, type: 'inapp', productId: 'pack_winter', pack: 'pack_winter', needsAck: false },
+          : { valid: true, type: 'inapp', productId: 'pack_london', pack: 'pack_london', needsAck: false },
       T0,
     );
-    expect(verified).toMatchObject({ premium: { active: true, plan: 'yearly' }, packs: ['pack_winter'], provisional: [], checkedAt: T0 });
+    expect(verified).toMatchObject({ premium: { active: true, plan: 'yearly' }, packs: ['pack_london'], provisional: [], checkedAt: T0 });
     expect(buildEntitlements([], () => ({ error: 'network' }), T0)).toEqual({ ...defaultEntitlements(), checkedAt: T0 });
   });
 });
 
 describe('ads', () => {
-  const veteran = (): GameState => {
-    const s = onboarded(T0 - 10 * DAY);
-    return { ...s, profile: { ...s.profile, createdAt: T0 - 10 * DAY } };
-  };
-
-  it('rewarded videos pay once each, up to the daily cap, and reset the next day', () => {
-    let s = veteran();
+  it('rewarded videos are the only ad: 5 per day, each paid once, reset the next day', () => {
+    let s = onboarded();
+    expect(AD_DAILY_CAP).toBe(5);
     for (let i = 0; i < AD_DAILY_CAP; i++) s = run(s, { type: 'adReward', rewardId: `ad${i}`, now: T0 + i * MIN });
     expect(s.wallet.balance).toBe(AD_DAILY_CAP * AD_REWARD_COINS);
     expect(reduce(s, { type: 'adReward', rewardId: 'ad-extra', now: T0 + 10 * MIN }).error).toBe('adLimit');
@@ -150,22 +182,24 @@ describe('ads', () => {
     expect(s.transactions.filter((t) => t.reason === 'ad')).toHaveLength(AD_DAILY_CAP);
   });
 
-  it('Premium users get no ads at all', () => {
-    const s = withEnt(veteran(), premium());
-    expect(rewardedLeft(s, T0)).toBe(0);
-    expect(shouldShowInterstitial({ ...s, ads: { ...s.ads, focusSinceInterstitial: 9 } }, T0)).toBe(false);
+  it('no ad is offered or paid during a focus session (running or paused); breaks are fine', () => {
+    let s = run(onboarded(), { type: 'startTimer', id: 'f1', kind: 'focus', minutes: 25, taskId: null, now: T0 });
+    expect(rewardedLeft(s, T0 + MIN)).toBe(0);
+    expect(reduce(s, { type: 'adReward', rewardId: 'x', now: T0 + MIN }).error).toBe('adLimit');
+    s = run(s, { type: 'pauseTimer', now: T0 + 2 * MIN });
+    expect(rewardedLeft(s, T0 + 3 * MIN)).toBe(0);
+    s = run(s, { type: 'cancelTimer', now: T0 + 4 * MIN });
+    expect(rewardedLeft(s, T0 + 5 * MIN)).toBe(AD_DAILY_CAP);
   });
 
-  it('interstitials are light: every 3 sessions, 15 min apart, never in the first two days', () => {
-    let s = veteran();
-    for (let i = 0; i < INTERSTITIAL_EVERY - 1; i++) s = focusSession(s, `s${i}`, 25, T0 + i * 30 * MIN);
-    expect(shouldShowInterstitial(s, T0 + 2 * 60 * MIN)).toBe(false);
-    s = focusSession(s, 's-last', 25, T0 + 3 * 60 * MIN);
-    expect(shouldShowInterstitial(s, T0 + 4 * 60 * MIN)).toBe(true);
-    s = run(s, { type: 'interstitialShown', now: T0 + 4 * 60 * MIN });
-    expect(shouldShowInterstitial(s, T0 + 4 * 60 * MIN + MIN)).toBe(false);
-    const fresh = { ...s, profile: { ...s.profile, createdAt: T0 }, ads: { ...s.ads, focusSinceInterstitial: 5, lastInterstitialAt: 0 } };
-    expect(shouldShowInterstitial(fresh, T0 + NO_INTERSTITIAL_FIRST_MS - 1)).toBe(false);
+  it('Premium users get no ads at all', () => {
+    const s = withEnt(onboarded(), premium());
+    expect(rewardedLeft(s, T0)).toBe(0);
+    expect(reduce(s, { type: 'adReward', rewardId: 'x', now: T0 }).error).toBe('adLimit');
+  });
+
+  it('the app contains no interstitial, banner or app-open ads', () => {
+    for (const src of [adsSource, bridgeSource]) expect(src).not.toMatch(/prepareInterstitial|showInterstitial|showBanner|AppOpen/);
   });
 });
 
@@ -177,17 +211,17 @@ describe('schema v4 and backups', () => {
     const out = normalizeState(migrate(v3, 3));
     expect(CURRENT_SCHEMA_VERSION).toBe(4);
     expect(out.entitlements).toEqual(defaultEntitlements());
-    expect(out.ads.focusSinceInterstitial).toBe(0);
+    expect(out.ads).toEqual({ rewardedDay: '', rewardedCount: 0 });
     expect(out.wallet).toEqual(v3.wallet);
     expect(out.sessions).toHaveLength(1);
   });
 
   it('a backup never carries purchases (Premium cannot be shared by file)', () => {
-    const s = withEnt(onboarded(), { ...premium(), packs: ['pack_sakura'] });
+    const s = withEnt(onboarded(), { ...premium(), packs: ['pack_luxury'] });
     const text = serializeBackup(s, T0);
     expect(JSON.parse(text).state.entitlements).toEqual(defaultEntitlements());
     const tampered = JSON.parse(text);
-    tampered.state.entitlements = { ...premium(), packs: ['pack_sakura', 'pack_winter', 'pack_starlight'] };
+    tampered.state.entitlements = { ...premium(), packs: [...PACK_IDS] };
     tampered.state.cafe.equipped.machines = 'machine-gold';
     const back = inspectBackup(JSON.stringify(tampered)).state;
     expect(back.entitlements).toEqual(defaultEntitlements());

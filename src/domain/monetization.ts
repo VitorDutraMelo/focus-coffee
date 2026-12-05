@@ -1,5 +1,6 @@
 // V1.2 monetisation rules (pure, unit-tested). Google Play is the source of truth for
-// purchases; this module only decides what an entitlement unlocks and how ads are paced.
+// purchases; this module only decides what an entitlement unlocks and when the optional
+// rewarded video may be offered (the app has no other ad format).
 // Nothing that was free in V1.1 becomes paid: paid content is new content only.
 import { STARTER_EQUIPPED, isOptionalCategory, registerPaidItems, type ShopItem } from './catalog';
 import { dayKey } from './stats';
@@ -8,15 +9,27 @@ import type { AdState, Entitlements, GameState, PackId, PremiumPlan } from './ty
 /** Google Play product ids (must match the Play Console exactly). */
 export const SUBSCRIPTION_ID = 'premium';
 export const PREMIUM_PLANS: PremiumPlan[] = ['monthly', 'yearly'];
-export const PACK_IDS: PackId[] = ['pack_sakura', 'pack_winter', 'pack_starlight'];
+export const PACK_IDS: PackId[] = ['pack_japanese', 'pack_london', 'pack_christmas', 'pack_luxury'];
 
+/** Premium adds 10% to the coins of every completed focus session (rounded down). Breaks pay nothing. */
 export const PREMIUM_COIN_BONUS = 0.1;
+/** Optional rewarded video: the only ad format. Never shown to Premium users or during a focus session. */
 export const AD_REWARD_COINS = 25;
-export const AD_DAILY_CAP = 3;
-export const INTERSTITIAL_EVERY = 3;
-export const INTERSTITIAL_MIN_GAP_MS = 15 * 60_000;
-/** New players see no interstitials during their first two days. */
-export const NO_INTERSTITIAL_FIRST_MS = 2 * 86_400_000;
+export const AD_DAILY_CAP = 5;
+
+/**
+ * Reference prices (GBP) that must match the Play Console. The app always shows the localised
+ * price Google Play returns; these are only shown, marked as reference, when Play has no price
+ * (web, or products not created yet).
+ */
+export const REFERENCE_PRICES_GBP: Record<'monthly' | 'yearly' | PackId, number> = {
+  monthly: 2.99,
+  yearly: 24.99,
+  pack_japanese: 1.99,
+  pack_london: 1.99,
+  pack_christmas: 1.99,
+  pack_luxury: 2.99,
+};
 
 export interface PackInfo {
   id: PackId;
@@ -27,36 +40,44 @@ export interface PackInfo {
 
 /** Items sold for real money. They are not part of the coin catalogue (CATALOG). */
 export const PAID_ITEMS: (ShopItem & { paid: PackId | 'premium' })[] = [
-  // Sakura pack
-  { id: 'table-sakura', category: 'tables', price: 0, paid: 'pack_sakura' },
-  { id: 'plant-sakura', category: 'plants', price: 0, paid: 'pack_sakura' },
-  { id: 'light-sakura', category: 'lighting', price: 0, paid: 'pack_sakura' },
-  { id: 'wall-sakura', category: 'walls', price: 0, paid: 'pack_sakura' },
-  { id: 'rug-sakura', category: 'rugs', price: 0, paid: 'pack_sakura' },
-  // Cosy winter pack
-  { id: 'decor-fireplace', category: 'decor', price: 0, paid: 'pack_winter' },
-  { id: 'plant-pine', category: 'plants', price: 0, paid: 'pack_winter' },
-  { id: 'light-icicle', category: 'lighting', price: 0, paid: 'pack_winter' },
-  { id: 'wall-winter', category: 'walls', price: 0, paid: 'pack_winter' },
-  { id: 'sofa-plaid', category: 'sofas', price: 0, paid: 'pack_winter' },
-  // Starlight pack
-  { id: 'wall-galaxy', category: 'walls', price: 0, paid: 'pack_starlight' },
-  { id: 'floor-moon', category: 'floors', price: 0, paid: 'pack_starlight' },
-  { id: 'light-planets', category: 'lighting', price: 0, paid: 'pack_starlight' },
-  { id: 'acc-telescope', category: 'accessories', price: 0, paid: 'pack_starlight' },
-  { id: 'frame-constellation', category: 'frames', price: 0, paid: 'pack_starlight' },
-  // Premium subscribers
-  { id: 'machine-gold', category: 'machines', price: 0, paid: 'premium' },
-  { id: 'chair-royal', category: 'chairs', price: 0, paid: 'premium' },
-  { id: 'table-crystal', category: 'tables', price: 0, paid: 'premium' },
-  { id: 'floor-goldmarble', category: 'floors', price: 0, paid: 'premium' },
-  { id: 'acc-goldcat', category: 'accessories', price: 0, paid: 'premium' },
+  // Japanese Coffee
+  { id: 'table-sakura', category: 'tables', price: 0, paid: 'pack_japanese' },
+  { id: 'plant-sakura', category: 'plants', price: 0, paid: 'pack_japanese' },
+  { id: 'light-sakura', category: 'lighting', price: 0, paid: 'pack_japanese' },
+  { id: 'wall-sakura', category: 'walls', price: 0, paid: 'pack_japanese' },
+  { id: 'rug-sakura', category: 'rugs', price: 0, paid: 'pack_japanese' },
+  // London Coffee
+  { id: 'wall-london', category: 'walls', price: 0, paid: 'pack_london' },
+  { id: 'light-gaslamp', category: 'lighting', price: 0, paid: 'pack_london' },
+  { id: 'acc-teaset', category: 'accessories', price: 0, paid: 'pack_london' },
+  { id: 'frame-clocktower', category: 'frames', price: 0, paid: 'pack_london' },
+  { id: 'decor-umbrellas', category: 'decor', price: 0, paid: 'pack_london' },
+  // Christmas Coffee
+  { id: 'decor-fireplace', category: 'decor', price: 0, paid: 'pack_christmas' },
+  { id: 'plant-pine', category: 'plants', price: 0, paid: 'pack_christmas' },
+  { id: 'light-icicle', category: 'lighting', price: 0, paid: 'pack_christmas' },
+  { id: 'wall-winter', category: 'walls', price: 0, paid: 'pack_christmas' },
+  { id: 'sofa-plaid', category: 'sofas', price: 0, paid: 'pack_christmas' },
+  // Luxury Coffee
+  { id: 'machine-gold', category: 'machines', price: 0, paid: 'pack_luxury' },
+  { id: 'chair-royal', category: 'chairs', price: 0, paid: 'pack_luxury' },
+  { id: 'table-crystal', category: 'tables', price: 0, paid: 'pack_luxury' },
+  { id: 'floor-goldmarble', category: 'floors', price: 0, paid: 'pack_luxury' },
+  { id: 'acc-goldcat', category: 'accessories', price: 0, paid: 'pack_luxury' },
+  // Premium subscribers: the Starlight collection
+  { id: 'wall-galaxy', category: 'walls', price: 0, paid: 'premium' },
+  { id: 'floor-moon', category: 'floors', price: 0, paid: 'premium' },
+  { id: 'light-planets', category: 'lighting', price: 0, paid: 'premium' },
+  { id: 'acc-telescope', category: 'accessories', price: 0, paid: 'premium' },
+  { id: 'frame-constellation', category: 'frames', price: 0, paid: 'premium' },
 ];
 
+const packItems = (id: PackId) => PAID_ITEMS.filter((i) => i.paid === id).map((i) => i.id);
 export const PACKS: PackInfo[] = [
-  { id: 'pack_sakura', items: PAID_ITEMS.filter((i) => i.paid === 'pack_sakura').map((i) => i.id), color: '#FF9AB8' },
-  { id: 'pack_winter', items: PAID_ITEMS.filter((i) => i.paid === 'pack_winter').map((i) => i.id), color: '#7FB8E6' },
-  { id: 'pack_starlight', items: PAID_ITEMS.filter((i) => i.paid === 'pack_starlight').map((i) => i.id), color: '#7A5AF8' },
+  { id: 'pack_japanese', items: packItems('pack_japanese'), color: '#FF9AB8' },
+  { id: 'pack_london', items: packItems('pack_london'), color: '#B5553C' },
+  { id: 'pack_christmas', items: packItems('pack_christmas'), color: '#2E8B57' },
+  { id: 'pack_luxury', items: packItems('pack_luxury'), color: '#C9A227' },
 ];
 export const PREMIUM_ITEMS = PAID_ITEMS.filter((i) => i.paid === 'premium').map((i) => i.id);
 
@@ -68,7 +89,7 @@ export function defaultEntitlements(): Entitlements {
   return { premium: { active: false, plan: null, until: null, autoRenewing: false }, packs: [], provisional: [], checkedAt: null };
 }
 export function defaultAds(): AdState {
-  return { rewardedDay: '', rewardedCount: 0, focusSinceInterstitial: 0, lastInterstitialAt: 0 };
+  return { rewardedDay: '', rewardedCount: 0 };
 }
 
 const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
@@ -99,8 +120,6 @@ export function sanitizeAds(raw: unknown): AdState {
   return {
     rewardedDay: typeof r.rewardedDay === 'string' ? r.rewardedDay : '',
     rewardedCount: Math.max(0, Math.floor(num(r.rewardedCount, 0))),
-    focusSinceInterstitial: Math.max(0, Math.floor(num(r.focusSinceInterstitial, 0))),
-    lastInterstitialAt: num(r.lastInterstitialAt, 0),
   };
 }
 
@@ -144,19 +163,16 @@ export function sessionCoins(base: number, premium: boolean): number {
   return premium ? base + Math.floor(base * PREMIUM_COIN_BONUS) : base;
 }
 
-/** How many optional rewarded ads are left today (none for Premium: no ads at all). */
-export function rewardedLeft(state: GameState, now: number): number {
-  if (isPremium(state, now)) return 0;
-  const used = state.ads.rewardedDay === dayKey(now) ? state.ads.rewardedCount : 0;
-  return Math.max(0, AD_DAILY_CAP - used);
+/** True while a focus session is running or paused: no ad may be offered or shown then. */
+export function inFocus(state: Pick<GameState, 'activeTimer'>): boolean {
+  return state.activeTimer?.kind === 'focus';
 }
 
-/** A light interstitial: only after focus sessions, never for Premium or new players. */
-export function shouldShowInterstitial(state: GameState, now: number): boolean {
-  if (isPremium(state, now)) return false;
-  if (now - state.profile.createdAt < NO_INTERSTITIAL_FIRST_MS) return false;
-  if (state.ads.focusSinceInterstitial < INTERSTITIAL_EVERY) return false;
-  return now - state.ads.lastInterstitialAt >= INTERSTITIAL_MIN_GAP_MS;
+/** How many optional rewarded ads are left today (none for Premium, none during focus). */
+export function rewardedLeft(state: GameState, now: number): number {
+  if (isPremium(state, now) || inFocus(state)) return 0;
+  const used = state.ads.rewardedDay === dayKey(now) ? state.ads.rewardedCount : 0;
+  return Math.max(0, AD_DAILY_CAP - used);
 }
 
 registerPaidItems(PAID_ITEMS);

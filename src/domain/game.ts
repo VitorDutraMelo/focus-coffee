@@ -90,8 +90,7 @@ export type Action =
   /** V1.2: purchases confirmed by Google Play (and the verification server). */
   | { type: 'setEntitlements'; entitlements: Entitlements; now: number }
   /** V1.2: the user watched an optional rewarded ad to the end. `rewardId` makes it pay once. */
-  | { type: 'adReward'; rewardId: string; now: number }
-  | { type: 'interstitialShown'; now: number };
+  | { type: 'adReward'; rewardId: string; now: number };
 
 export type ActionResult = { state: GameState; error?: GameError };
 
@@ -189,7 +188,6 @@ function completeTimer(state: GameState, now: number): GameState {
         ? state.tasks.map((task) => (task.id === t.taskId ? { ...task, focusMinutes: task.focusMinutes + t.minutes } : task))
         : state.tasks,
       pendingReward: { sessionId: t.id, coins, xp, leveledUpTo: after > before ? after : null },
-      ads: { ...state.ads, focusSinceInterstitial: state.ads.focusSinceInterstitial + 1 },
     };
     next = { ...next, bestStreak: Math.max(next.bestStreak, currentStreak(next.sessions, now, next.goals.restDays)) };
     next = { ...next, pendingCelebrations: [...next.pendingCelebrations, ...goalCelebrations(state, next, now)] };
@@ -451,8 +449,6 @@ export function reduce(state: GameState, action: Action): ActionResult {
         },
       };
     }
-    case 'interstitialShown':
-      return { state: { ...state, ads: { ...state.ads, focusSinceInterstitial: 0, lastInterstitialAt: action.now } } };
   }
 }
 

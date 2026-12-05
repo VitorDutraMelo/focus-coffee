@@ -5,7 +5,7 @@
 
 export const PACKAGE_NAME = 'com.focuscoffee.app';
 export const SUBSCRIPTION_ID = 'premium';
-export const PACK_PRODUCTS = ['pack_sakura', 'pack_winter', 'pack_starlight'] as const;
+export const PACK_PRODUCTS = ['pack_japanese', 'pack_london', 'pack_christmas', 'pack_luxury'] as const;
 const API = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications';
 
 export interface VerifyRequest {

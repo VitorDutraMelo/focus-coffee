@@ -1,4 +1,5 @@
-// V1.2 paid content: original artwork for the theme packs and Premium items.
+// V1.2 paid content: original artwork for the 4 theme packs (Japanese, London, Christmas,
+// Luxury) and the Premium-only Starlight collection.
 // Same conventions as items.tsx / items2.tsx (100×100 box, ground line at y≈96).
 import type { ReactElement } from 'react';
 import { Frame, Planter, SH, Sofa } from './items2';
@@ -264,6 +265,72 @@ const AccGoldCat: Draw = () => (
   </g>
 );
 
+/* ------------------------------ London Coffee ------------------------------ */
+const LightGaslamp: Draw = () => (
+  <g className="sway" style={{ transformOrigin: '50px 0px' }}>
+    <path d="M50 0v14" stroke="#2D2A26" strokeWidth="2" />
+    <circle cx="50" cy="38" r="26" fill="#FFD27A" opacity="0.22" className="glow" />
+    <path d="M38 18h24l-4 6H42z" fill="#2D3A2E" />
+    <path d="M41 24h18l-2 26H43z" fill="#FFE7A8" />
+    <path d="M41 24h18l-2 26H43z" fill="none" stroke="#2D3A2E" strokeWidth="2.5" />
+    <path d="M50 24v26" stroke="#2D3A2E" strokeWidth="1.5" />
+    <ellipse cx="50" cy="40" rx="3" ry="5" fill="#FFB347" className="flicker" />
+    <path d="M40 50h20l-3 5H43z" fill="#2D3A2E" />
+    <path d="M46 14h8v4h-8z" fill="#2D3A2E" />
+  </g>
+);
+const AccTeaset: Draw = () => (
+  <g>
+    {SH}
+    <ellipse cx="50" cy="90" rx="38" ry="6" fill="#B8BCC4" />
+    <ellipse cx="50" cy="88" rx="36" ry="5" fill="#E3E6EA" />
+    <path d="M30 86c-8 0-12-22 0-26h22c12 4 8 26 0 26z" fill="#F4F6FA" />
+    <path d="M30 60h22" stroke="#2F5DA8" strokeWidth="3" />
+    <path d="M26 74c4 2 26 2 30 0" stroke="#2F5DA8" strokeWidth="2" fill="none" />
+    <circle cx="36" cy="70" r="2" fill="#2F5DA8" />
+    <circle cx="46" cy="70" r="2" fill="#2F5DA8" />
+    <path d="M52 66c8-2 12 6 4 12" stroke="#F4F6FA" strokeWidth="4" fill="none" strokeLinecap="round" />
+    <path d="M30 66c-8-6-14-2-14 2" stroke="#F4F6FA" strokeWidth="4" fill="none" strokeLinecap="round" />
+    <ellipse cx="41" cy="58" rx="8" ry="3" fill="#E3E6EA" />
+    <circle cx="41" cy="54" r="3" fill="#2F5DA8" />
+    <path d="M66 74h16v6c0 4-4 6-8 6s-8-2-8-6z" fill="#F4F6FA" />
+    <path d="M66 77h16" stroke="#2F5DA8" strokeWidth="2" />
+    <ellipse cx="74" cy="74" rx="8" ry="2" fill="#B87A4B" />
+    <path d="M70 66q2-4 0-8M77 66q2-4 0-8" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" fill="none" opacity="0.8" className="steam" />
+  </g>
+);
+const FrameClocktower: Draw = () => (
+  <Frame wood="#5A3A22" bg="#B9CDE0">
+    <g>
+      <circle cx="68" cy="30" r="6" fill="#F4EDE4" opacity="0.8" />
+      <path d="M16 72h68v12H16z" fill="#7C93AD" />
+      <path d="M40 72V40h12v32z" fill="#C9A86A" />
+      <path d="M38 40l8-14 8 14z" fill="#3D4A5A" />
+      <path d="M46 26v-6" stroke="#3D4A5A" strokeWidth="1.5" />
+      <circle cx="46" cy="47" r="4.5" fill="#FFF8E1" stroke="#3D4A5A" strokeWidth="1" />
+      <path d="M46 47v-3M46 47h2" stroke="#3D4A5A" strokeWidth="0.9" />
+      <path d="M43 56h6M43 62h6M43 68h6" stroke="#8C6E3E" strokeWidth="1" />
+      <path d="M16 72q12-10 24 0M52 72q16-12 32 0" stroke="#5A6B80" strokeWidth="2" fill="none" />
+      <path d="M58 72V56h6v16zM70 72V60h5v12z" fill="#A98B5A" />
+      <path d="M22 80h10M60 78h14" stroke="#B9CDE0" strokeWidth="1" opacity="0.7" />
+    </g>
+  </Frame>
+);
+const DecorUmbrellas: Draw = () => (
+  <g>
+    {SH}
+    <path d="M36 14q6-8 12 0" stroke="#2D2A26" strokeWidth="3" fill="none" strokeLinecap="round" />
+    <path d="M48 14l-2 50" stroke="#2D2A26" strokeWidth="2.5" />
+    <path d="M56 22q6-8 12 0" stroke="#7A2E2E" strokeWidth="3" fill="none" strokeLinecap="round" />
+    <path d="M68 22l-6 40" stroke="#7A2E2E" strokeWidth="2.5" />
+    <path d="M40 30q-10 14 0 32l8-2c-6-8-6-20 0-30z" fill="#1F3B5C" />
+    <path d="M60 36q12 10 6 26l-6-1c4-8 2-17-4-23z" fill="#C0392B" />
+    <path d="M30 60h40l-4 34H34z" fill="#3B5E4A" />
+    <path d="M30 60h40v6H30z" fill="#2E4A3A" />
+    <path d="M34 74h32M35 84h30" stroke="#C9A227" strokeWidth="2" />
+  </g>
+);
+
 export const PAID_ART: Record<string, Draw> = {
   'table-sakura': TableSakura,
   'plant-sakura': PlantSakura,
@@ -280,6 +347,10 @@ export const PAID_ART: Record<string, Draw> = {
   'chair-royal': ChairRoyal,
   'table-crystal': TableCrystal,
   'acc-goldcat': AccGoldCat,
+  'light-gaslamp': LightGaslamp,
+  'acc-teaset': AccTeaset,
+  'frame-clocktower': FrameClocktower,
+  'decor-umbrellas': DecorUmbrellas,
 };
 
 export function paidWallPattern(id: string, p: string): ReactElement | null {
@@ -304,6 +375,17 @@ export function paidWallPattern(id: string, p: string): ReactElement | null {
             <path d="M8 4v8M4 8h8M5.2 5.2l5.6 5.6M10.8 5.2l-5.6 5.6" />
             <path d="M24 20v8M20 24h8M21.2 21.2l5.6 5.6M26.8 21.2l-5.6 5.6" />
           </g>
+        </pattern>
+      );
+    case 'wall-london':
+      return (
+        <pattern id={p} width="24" height="12" patternUnits="userSpaceOnUse">
+          <rect width="24" height="12" fill="#E7DCCB" />
+          <rect x="0.6" y="0.6" width="10.8" height="4.8" rx="0.6" fill="#B5553C" />
+          <rect x="12.6" y="0.6" width="10.8" height="4.8" rx="0.6" fill="#A44A33" />
+          <rect x="-5.4" y="6.6" width="10.8" height="4.8" rx="0.6" fill="#A44A33" />
+          <rect x="6.6" y="6.6" width="10.8" height="4.8" rx="0.6" fill="#BF6146" />
+          <rect x="18.6" y="6.6" width="10.8" height="4.8" rx="0.6" fill="#A44A33" />
         </pattern>
       );
     case 'wall-galaxy':

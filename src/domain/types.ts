@@ -239,11 +239,11 @@ export interface GameState {
   pendingCelebrations: Celebration[];
   /** Google Play purchases confirmed for this device. Since schema v4 (V1.2). Never imported from backups. */
   entitlements: Entitlements;
-  /** Ad pacing (rewarded daily cap, interstitial spacing). Since schema v4. */
+  /** Rewarded-video daily counter. Since schema v4. */
   ads: AdState;
 }
 
-export type PackId = 'pack_sakura' | 'pack_winter' | 'pack_starlight';
+export type PackId = 'pack_japanese' | 'pack_london' | 'pack_christmas' | 'pack_luxury';
 export type PremiumPlan = 'monthly' | 'yearly';
 
 export interface Entitlements {
@@ -265,6 +265,4 @@ export interface AdState {
   /** Day (YYYY-MM-DD) the rewarded counter refers to. */
   rewardedDay: string;
   rewardedCount: number;
-  focusSinceInterstitial: number;
-  lastInterstitialAt: number;
 }
