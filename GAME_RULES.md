@@ -44,6 +44,16 @@ Longer sessions never pay less than shorter ones (tested).
 - New players receive a free starter café: one item in each of the 8 categories (tables, chairs, plants, lighting, machines, decor, walls, floors).
 - Catalogue: 27 items (8 free starters + 19 to buy), prices 200–1,200 coins.
 
+## 3b. Premium, theme packs and ads (V1.2, Android app)
+- Coins still cannot be bought with money. Everything sold for coins stays sold for coins; no free item was moved behind a payment.
+- **Premium** (Google Play subscription, monthly or yearly): no ads, 5 exclusive golden items and +10% coins on every completed focus session (rounded down; 60 min → 55 instead of 50). Breaks pay nothing, as before.
+- **Theme packs** (one-time Google Play purchases): Sakura, Cosy Winter and Starlight, 5 items each.
+- Paid items cannot be bought with coins and are never stored as "owned": access comes from purchases verified with Google Play. When Premium ends or a pack is refunded, its equipped items are swapped back to the free starter item (or emptied for optional slots); coins and progress are kept.
+- Purchases are never part of a backup file; they are restored from the Google Play account.
+- **Rewarded video** (optional): +25 coins, up to 3 per day; each reward is paid once.
+- **Interstitial**: shown only after a session ends (never during focus), at most once every 3 focus sessions and 15 minutes apart, and never in the first two days after installing.
+- Premium users see no ads of any kind. The web app has no ads and no purchases.
+
 ## 4. Levels
 - 1 XP per completed focus minute.
 - Going from level *n* to *n + 1* needs `100 + (n − 1) × 50` XP (100, 150, 200, 250…).

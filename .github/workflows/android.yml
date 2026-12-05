@@ -6,6 +6,13 @@
 #   FC_KEYSTORE_BASE64  base64 of the upload keystore (.jks)
 #   FC_KEYSTORE_PASSWORD, FC_KEY_ALIAS, FC_KEY_PASSWORD
 # Without them the release files are built unsigned. No key ever lives in the repository.
+# Monetization settings are public identifiers, read from repository *variables*
+# (Settings → Secrets and variables → Actions → Variables); see docs/MONETIZATION.md:
+#   FC_ADMOB_APP_ID             AdMob app id (ca-app-pub-…~…)
+#   VITE_ADMOB_REWARDED_ID      rewarded ad unit (ca-app-pub-…/…)
+#   VITE_ADMOB_INTERSTITIAL_ID  interstitial ad unit
+#   VITE_API_BASE               public address of the Cloudflare Worker that verifies purchases
+# Without them the build uses Google's sample ad ids (test ads only) and grants purchases provisionally.
 name: Android
 
 on:
@@ -15,6 +22,13 @@ on:
 
 permissions:
   contents: read
+
+env:
+  APP_VERSION: 1.2.0
+  FC_ADMOB_APP_ID: ${{ vars.FC_ADMOB_APP_ID }}
+  VITE_ADMOB_REWARDED_ID: ${{ vars.VITE_ADMOB_REWARDED_ID }}
+  VITE_ADMOB_INTERSTITIAL_ID: ${{ vars.VITE_ADMOB_INTERSTITIAL_ID }}
+  VITE_API_BASE: ${{ vars.VITE_API_BASE }}
 
 jobs:
   android:
@@ -67,6 +81,10 @@ jobs:
           DEBUG_APK=$OUT/apk/debug/app-debug.apk
           echo "== Debug APK badging"; "$BT/aapt2" dump badging "$DEBUG_APK" | grep -E "^(package|sdkVersion|targetSdkVersion|application-label|uses-permission)"
           "$BT/aapt2" dump badging "$DEBUG_APK" | grep -q "targetSdkVersion:'36'"
+          "$BT/aapt2" dump badging "$DEBUG_APK" | grep -q "versionName='$APP_VERSION"
+          "$BT/aapt2" dump badging "$DEBUG_APK" | grep -q "uses-permission: name='com.android.vending.BILLING'"
+          "$BT/aapt2" dump xmltree "$DEBUG_APK" --file AndroidManifest.xml | grep -A2 "com.google.android.gms.ads.APPLICATION_ID" | grep -q "ca-app-pub-"
+          echo "Billing permission and AdMob app id present."
           echo "== Debug APK signature"; "$BT/apksigner" verify --print-certs "$DEBUG_APK" | head -3
           AAB=$OUT/bundle/release/app-release.aab
           echo "== AAB structure"; unzip -l "$AAB" | grep -E "base/manifest/AndroidManifest.xml|base/dex/|BundleConfig.pb"
@@ -76,13 +94,13 @@ jobs:
             "$BT/apksigner" verify "$OUT/apk/release/app-release.apk"
           fi
           mkdir -p dist-android
-          cp "$DEBUG_APK" dist-android/focus-coffee-1.1.0-debug.apk
-          cp "$AAB" "dist-android/focus-coffee-1.1.0-release$([ -n "$FC_KEYSTORE_PATH" ] || echo -unsigned).aab"
-          cp $OUT/apk/release/app-release*.apk "dist-android/focus-coffee-1.1.0-release$([ -n "$FC_KEYSTORE_PATH" ] || echo -unsigned).apk"
+          cp "$DEBUG_APK" dist-android/focus-coffee-${APP_VERSION}-debug.apk
+          cp "$AAB" "dist-android/focus-coffee-${APP_VERSION}-release$([ -n "$FC_KEYSTORE_PATH" ] || echo -unsigned).aab"
+          cp $OUT/apk/release/app-release*.apk "dist-android/focus-coffee-${APP_VERSION}-release$([ -n "$FC_KEYSTORE_PATH" ] || echo -unsigned).apk"
           (cd dist-android && sha256sum * | tee SHA256SUMS.txt)
 
       - uses: actions/upload-artifact@v4
         with:
-          name: focus-coffee-android-1.1.0
+          name: focus-coffee-android-${{ env.APP_VERSION }}
           path: dist-android/
           retention-days: 30

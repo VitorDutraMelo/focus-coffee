@@ -6,9 +6,9 @@
 
 A cozy, gamified productivity app. Focus sessions earn virtual coins that you spend to build and decorate your own illustrated coffee shop. Installable as a PWA on Android, iPhone, tablets and computers, and works offline.
 
-> Coins have no monetary value. There are no purchases with real money.
+> Coins have no monetary value and cannot be bought. The Android app offers an optional Premium subscription and theme packs through Google Play and shows AdMob ads to non-Premium users; the web app stays free with no ads. See [docs/MONETIZATION.md](docs/MONETIZATION.md).
 
-## Features (V1.1)
+## Features (V1.2)
 - **Focus timer** — Classic (25/50/60), Pomodoro, Deep Focus and custom (5–180 min); automatic focus/break cycles with long breaks; configurable lengths; three chimes. Timestamp-based: survives tab switches, screen lock and restarts, and never pays twice.
 - **Tasks** — categories, priority, deadline, filters, focus on a task.
 - **Goals & missions** — daily/weekly goals, rest days, monthly calendar, records; daily and weekly missions that count only real focus.
@@ -16,6 +16,7 @@ A cozy, gamified productivity app. Focus sessions earn virtual coins that you sp
 - **Statistics** — today/week/month/all time, daily and monthly charts, most productive hours, categories, 12-week calendar (each chart has a table view).
 - **Cosy** — dark mode, a café that follows the time of day, original synthesised ambient sounds.
 - **Data safety** — IndexedDB with additive migrations (updates never wipe progress), backup v2 with preview, safety copies you can restore, multi-tab protection.
+- **Premium & theme packs (Android)** — Google Play Billing (own native plugin) with server-side verification in the Cloudflare Worker; Premium removes ads, adds 5 golden items and +10% coins; 3 one-time theme packs with 15 new items; optional rewarded video and a light interstitial (AdMob with UMP consent).
 - **Android app** — Capacitor build with local notifications (session, break, daily and goal reminders), back button, edge-to-edge, splash, themed icon, share-sheet backups. See [docs/ANDROID.md](docs/ANDROID.md).
 
 **App:** served by the Cloudflare Worker `focus-coffee` (Workers Builds deploys every push to `main`).

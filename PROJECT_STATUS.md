@@ -1,8 +1,10 @@
-# Project Status — Focus Coffee V1.1 (Google Play Edition)
+# Project Status — Focus Coffee V1.2 (Monetization Edition)
 
-_Last updated: 2026-12-04_
+_Last updated: 2026-12-05_
 
 ## Summary
+V1.2 adds Premium (Google Play subscription), 3 paid theme packs, AdMob (rewarded + light interstitial, UMP consent) and server-side purchase verification in the existing Cloudflare Worker. Commercial setup that needs the owner's accounts is listed below and in docs/MONETIZATION.md; until it is done the app uses Google's test ad ids and unlocks purchases provisionally.
+
 V1.1 is implemented. Lint, type check, 139 automated tests and the production web build pass. The Android debug APK, release AAB and release APK are built and verified in GitHub Actions (targetSdk 36, versionCode 10100). Web deploys automatically to the Cloudflare Worker `focus-coffee` on every push to `main`.
 
 ## Done
@@ -13,9 +15,10 @@ V1.1 is implemented. Lint, type check, 139 automated tests and the production we
 | C — Productivity (Pomodoro / Deep / custom, auto cycles, stats, backup v2, safety copies) | ✅ |
 | D — Android (Capacitor 9, notifications, back button, edge-to-edge, splash, icons, CI APK/AAB) | ✅ built and verified in CI · ⏳ real-device test pending |
 | E — Google Play material (icon, feature graphic, screenshots, listings, privacy, terms, Data safety, rating) | ✅ |
-| Monetisation | Prepared only: nothing locked, no payments, ads or subscriptions |
+| Monetisation (V1.2) — Premium, theme packs, Play Billing plugin, Worker verification, AdMob + UMP | ✅ code and tests · ⏳ Play Console products, service account, AdMob ids (owner) |
 
 ## Needs the owner
+0. **Monetisation setup** (docs/MONETIZATION.md): create the `premium` subscription (base plans `monthly`, `yearly`) and the 3 packs in Play Console; payments profile; service-account JSON as the Cloudflare secret `GOOGLE_SERVICE_ACCOUNT`; AdMob app, 2 ad units and GDPR message; GitHub variables `FC_ADMOB_APP_ID`, `VITE_ADMOB_REWARDED_ID`, `VITE_ADMOB_INTERSTITIAL_ID`, `VITE_API_BASE`; redo Data safety and declare "Contains ads" (store/DATA_SAFETY.md). Purchases must be tested through a Play testing track with licence testers (the debug APK has another app id, so billing does not work there).
 1. **Upload key**: create it locally and add the 4 GitHub secrets (docs/ANDROID.md). Until then the release AAB is unsigned.
 2. **Real-device test** of the debug APK, locked screen included (checklist in docs/ANDROID.md). Not done yet — only CI checks ran.
 3. **Google Play Console**: developer account, create the app (confirms `com.focuscoffee.app` is free), fill the listing with `store/`, Data safety and content rating, internal testing track first.
@@ -23,6 +26,7 @@ V1.1 is implemented. Lint, type check, 139 automated tests and the production we
 5. **Support e-mail** for the store listing (the pages point to GitHub Issues meanwhile).
 
 ## Known limitations
+- **Subscription status** is re-checked on launch and hourly while in use (no real-time developer notifications); refunds show up at the next check.
 - **No sync** between devices; data lives on the device. Use backups.
 - **Web notifications** are best effort when the tab is in the background; the Android app uses scheduled local notifications instead. Android 12+ may deliver them a little late unless *Alarms & reminders* is allowed (the app shows how).
 - **Device clock**: the timer trusts the device clock.

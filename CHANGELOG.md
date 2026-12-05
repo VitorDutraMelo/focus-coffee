@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [1.2.0] — 2026-12-05 — Monetization Edition
+### Added
+- **Focus Coffee Premium** (Google Play subscription `premium`, base plans `monthly` and `yearly`): no ads, 5 exclusive golden items (machine, throne chair, crystal table, gold marble floor, lucky cat) and +10% coins per focus session. New Premium screen, crown entry in the navigation and Home, Premium tab in the shop, manage/restore in Settings.
+- **Theme packs** (one-time products `pack_sakura`, `pack_winter`, `pack_starlight`): 15 new original items with their own wall and floor patterns.
+- **Google Play Billing**: own Capacitor plugin on Play Billing Library 9.1 (products, purchase, pending purchases, restore, acknowledge, manage subscription).
+- **Purchase verification**: the Cloudflare Worker now serves `/api/verify`, which checks purchase tokens with the Google Play Developer API using a service account stored as a Cloudflare secret, and acknowledges them. Works without the server too (provisional unlock, re-checked later).
+- **AdMob** (via `@capacitor-community/admob`) with Google UMP consent: optional rewarded video (+25 coins, 3 per day) and an interstitial at most every 3 sessions, only after a session. Ad privacy choices in Settings.
+- Tests for entitlements, paid-item access and revocation, Premium bonus, ad limits and pacing, schema v4, backup stripping, client and server verification.
+
+### Changed
+- Data schema v4 (additive: empty entitlements and ad counters; nothing is removed).
+- Privacy policy, terms, Data safety, content rating and store listings updated for ads and purchases.
+- Android versionCode 10200, versionName 1.2.0.
+
+### Security
+- Backups never carry purchases; importing one cannot unlock paid items.
+- Paid items are not in the coin catalogue and are never marked as owned; access is derived from verified purchases only.
+
 ## [1.1.0] — 2026-12-04 — Google Play Edition
 ### Added
 - **Cozy experience:** visual polish, living café that follows the time of day, original synthesised ambient sounds, dark mode.
