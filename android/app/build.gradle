@@ -13,9 +13,11 @@ android {
     defaultConfig {
         applicationId "com.focuscoffee.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        // versionCode = major*10000 + minor*100 + patch (1.1.0 → 10100). Bump both for each Play upload.
-        versionCode 10100
-        versionName "1.1.0"
+        // versionCode = major*10000 + minor*100 + patch (1.2.0 → 10200). Bump both for each Play upload.
+        versionCode 10200
+        versionName "1.2.0"
+        // AdMob app id: set FC_ADMOB_APP_ID (GitHub variable) for production; Google's sample id otherwise.
+        resValue "string", "admob_app_id", (System.getenv("FC_ADMOB_APP_ID") ?: "ca-app-pub-3940256099942544~3347511713")
         targetSdkVersion rootProject.ext.targetSdkVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -65,6 +67,7 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    implementation "com.android.billingclient:billing:9.1.0"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
