@@ -10,7 +10,6 @@
 # (Settings → Secrets and variables → Actions → Variables); see docs/MONETIZATION.md:
 #   FC_ADMOB_APP_ID             AdMob app id (ca-app-pub-…~…)
 #   VITE_ADMOB_REWARDED_ID      rewarded ad unit (ca-app-pub-…/…)
-#   VITE_ADMOB_INTERSTITIAL_ID  interstitial ad unit
 #   VITE_API_BASE               public address of the Cloudflare Worker that verifies purchases
 # Without them the build uses Google's sample ad ids (test ads only) and grants purchases provisionally.
 name: Android
@@ -27,7 +26,6 @@ env:
   APP_VERSION: 1.2.0
   FC_ADMOB_APP_ID: ${{ vars.FC_ADMOB_APP_ID }}
   VITE_ADMOB_REWARDED_ID: ${{ vars.VITE_ADMOB_REWARDED_ID }}
-  VITE_ADMOB_INTERSTITIAL_ID: ${{ vars.VITE_ADMOB_INTERSTITIAL_ID }}
   VITE_API_BASE: ${{ vars.VITE_API_BASE }}
 
 jobs:
