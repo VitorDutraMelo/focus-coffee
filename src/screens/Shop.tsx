@@ -2,7 +2,10 @@ import { motion } from 'framer-motion';
 import { useMemo, useState } from 'react';
 import { Coin } from '../art/Brand';
 import { CafeScene } from '../art/CafeScene';
-import { IconBox, IconCheck, IconChevron, IconLock, IconSearch, Star } from '../art/icons';
+import { IconBox, IconCheck, IconChevron, IconCrown, IconLock, IconSearch, Star } from '../art/icons';
+import { PacksList, PremiumItems, WebOnlyNote } from '../components/PaidContent';
+import { RewardedAdButton } from '../components/RewardedAd';
+import { accessibleItems, hasAccess, PAID_ITEMS } from '../domain/monetization';
 import { ShopBag } from '../art/illustrations';
 import { ItemArt } from '../art/items';
 import { Card, Chip, CoinPill, ConfirmModal, ProgressBar, useToast } from '../components/ui';
@@ -19,7 +22,7 @@ import { sceneProps } from '../lib/scene';
 import { useGame } from '../store/GameProvider';
 
 type Tab = 'featured' | ShopCategory;
-type Mode = 'shop' | 'inventory';
+type Mode = 'shop' | 'inventory' | 'premium';
 const THEMES: ItemTheme[] = ['botanical', 'retro', 'night', 'classic'];
 
 /** Case- and accent-insensitive text match. */
@@ -42,11 +45,11 @@ export function Shop() {
 
   const ctx = { level: levelFromXp(state.xp).level, stage: cafeStage(state), achievements: state.achievements };
   const name = (id: string) => t(`items.${id}` as never);
-  const owned = (id: string) => state.cafe.owned.includes(id);
+  const owned = (id: string) => hasAccess(state, id, now);
   const isEquipped = (item: ShopItem) => state.cafe.equipped[item.category] === item.id;
 
   const items = useMemo(() => {
-    let list = CATALOG;
+    let list: ShopItem[] = mode === 'inventory' ? [...CATALOG, ...PAID_ITEMS] : CATALOG;
     if (mode === 'inventory') list = list.filter((i) => owned(i.id));
     if (query.trim()) list = list.filter((i) => matches(name(i.id), query) || matches(t(`shop.categories.${i.category}`), query));
     else if (tab !== 'featured') list = list.filter((i) => i.category === tab);
@@ -55,9 +58,10 @@ export function Shop() {
     if (affordable && mode === 'shop') list = list.filter((i) => !owned(i.id) && i.price <= state.wallet.balance && !lockReason(i, ctx));
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, tab, query, theme, affordable, state.cafe.owned, state.wallet.balance, ctx.level, ctx.stage, state.achievements, t]);
+  }, [mode, tab, query, theme, affordable, state.cafe.owned, state.entitlements, state.wallet.balance, ctx.level, ctx.stage, state.achievements, t]);
 
   const ownedCount = state.cafe.owned.length;
+  const inventoryCount = accessibleItems(state, now).length;
   const unlockedCount = ACHIEVEMENTS.filter((a) => state.achievements[a.id]).length;
 
   const lockText = (item: ShopItem) => {
@@ -109,8 +113,8 @@ export function Shop() {
           <CoinPill amount={state.wallet.balance} />
         </header>
 
-        <div role="tablist" aria-label={t('shop.title')} className="mt-4 grid grid-cols-2 gap-1 rounded-full bg-tint/5 p-1">
-          {(['shop', 'inventory'] as Mode[]).map((m) => (
+        <div role="tablist" aria-label={t('shop.title')} className="mt-4 grid grid-cols-3 gap-1 rounded-full bg-tint/5 p-1">
+          {(['shop', 'inventory', 'premium'] as Mode[]).map((m) => (
             <button
               key={m}
               type="button"
@@ -119,12 +123,14 @@ export function Shop() {
               onClick={() => setMode(m)}
               className={`flex h-10 items-center justify-center gap-2 rounded-full font-display text-sm font-semibold transition ${mode === m ? 'bg-surface shadow-soft' : 'text-muted'}`}
             >
-              {m === 'shop' ? <ShopBag size={20} /> : <IconBox size={18} />}
-              {m === 'shop' ? t('shop.shopTab') : `${t('shop.inventoryTab')} · ${ownedCount}`}
+              {m === 'shop' ? <ShopBag size={20} /> : m === 'inventory' ? <IconBox size={18} /> : <IconCrown size={18} className="text-yellow-dark" />}
+              <span className="truncate">{m === 'shop' ? t('shop.shopTab') : m === 'inventory' ? `${t('shop.inventoryTab')} · ${inventoryCount}` : t('paywall.paidTab')}</span>
             </button>
           ))}
         </div>
 
+        {mode !== 'premium' && (
+          <>
         <label className="mt-3 flex h-12 items-center gap-2 rounded-full bg-surface px-4 shadow-soft">
           <IconSearch size={20} className="text-muted" />
           <span className="sr-only">{t('shop.search')}</span>
@@ -156,6 +162,8 @@ export function Shop() {
             </Chip>
           )}
         </div>
+          </>
+        )}
 
         <div className="mt-3 grid gap-5 lg:grid-cols-[1.25fr_1fr]">
           <div className="lg:sticky lg:top-5 lg:self-start">
@@ -170,7 +178,15 @@ export function Shop() {
             </div>
           </div>
 
+          {mode === 'premium' ? (
+            <div className="grid content-start gap-4">
+              <WebOnlyNote />
+              <PremiumItems onPreview={setPreview} />
+              <PacksList onPreview={setPreview} />
+            </div>
+          ) : (
           <div>
+            <RewardedAdButton className="mb-4" />
             <h2 className="mb-3 flex items-center justify-between font-display text-xl font-semibold">
               {heading}
               {tab === 'featured' && mode === 'shop' && !query && (
@@ -239,6 +255,7 @@ export function Shop() {
               <ProgressCards owned={ownedCount} unlocked={unlockedCount} />
             </div>
           </div>
+          )}
         </div>
       </div>
 

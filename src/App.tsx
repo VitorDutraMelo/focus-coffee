@@ -17,6 +17,8 @@ import { Focus, RewardModal } from './screens/Focus';
 import { Goals } from './screens/Goals';
 import { Missions } from './screens/Missions';
 import { Stats } from './screens/Stats';
+import { Premium } from './screens/Premium';
+import { useMonetizationBridge } from './monetization/bridge';
 import { CelebrationModal, Confetti } from './components/Celebration';
 import { Home } from './screens/Home';
 import { Onboarding } from './screens/Onboarding';
@@ -35,7 +37,8 @@ export default function App() {
 }
 
 function LocalizedApp() {
-  const { state } = useGame();
+  const { state, act, now } = useGame();
+  useMonetizationBridge(state, act, now);
   const theme = useApplyTheme(state.settings.theme);
   const { route } = useLocation();
   // Light status-bar icons over the blue header of Home/onboarding and in dark mode.
@@ -80,6 +83,7 @@ function Shell() {
             {route === 'missions' && <Missions />}
             {route === 'customize' && <Customize />}
             {route === 'stats' && <Stats />}
+            {route === 'premium' && <Premium />}
           </motion.div>
         </AnimatePresence>
       </main>

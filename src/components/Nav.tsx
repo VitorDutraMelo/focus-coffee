@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { AppIcon, Wordmark } from '../art/Brand';
-import { IconFocus, IconHome, IconProfile, IconSettings, IconShop, IconTasks } from '../art/icons';
+import { IconCrown, IconFocus, IconHome, IconProfile, IconSettings, IconShop, IconTasks } from '../art/icons';
 import { useI18n, type TKey } from '../i18n';
 import { navigate, type Route } from '../lib/router';
 import { useGame } from '../store/GameProvider';
@@ -66,7 +66,7 @@ export function SideNav({ active }: { active: Route }) {
         <AppIcon size={44} />
         <Wordmark className="text-2xl" stacked />
       </div>
-      {[...ITEMS, { route: 'settings' as Route, label: 'nav.settings' as TKey, Icon: IconSettings }].map(({ route, label, Icon }) => {
+      {[...ITEMS, { route: 'premium' as Route, label: 'premium.open' as TKey, Icon: IconCrown }, { route: 'settings' as Route, label: 'nav.settings' as TKey, Icon: IconSettings }].map(({ route, label, Icon }) => {
         const on = active === route;
         return (
           <button

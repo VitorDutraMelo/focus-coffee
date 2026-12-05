@@ -8,7 +8,8 @@ import { dayPhaseAt } from '../lib/dayPhase';
 import { AppIcon } from '../art/Brand';
 import { Avatar } from '../art/Barista';
 import { CafeScene } from '../art/CafeScene';
-import { Flame, IconPlay, IconSettings, Star } from '../art/icons';
+import { Flame, IconCrown, IconPlay, IconSettings, Star } from '../art/icons';
+import { isPremium } from '../domain/monetization';
 import { CategoryDot, MissionArt, ShopBag, TargetArt, TaskBoxArt } from '../art/illustrations';
 import { goalOn, minutesInWeek } from '../domain/goals';
 import { activeMissions } from '../domain/missions';
@@ -56,9 +57,14 @@ export function Home() {
               <AppIcon size={34} />
               <span className="font-display text-2xl font-semibold">{t('app.name')}</span>
             </div>
-            <button type="button" onClick={() => navigate('settings')} className="grid size-11 place-items-center rounded-full hover:bg-white/15" aria-label={t('nav.settings')}>
-              <IconSettings size={26} />
-            </button>
+            <div className="flex items-center gap-1">
+              <button type="button" onClick={() => navigate('premium')} className="grid size-11 place-items-center rounded-full hover:bg-white/15" aria-label={t('premium.open')}>
+                <IconCrown size={24} className={isPremium(state, now) ? 'text-yellow' : ''} />
+              </button>
+              <button type="button" onClick={() => navigate('settings')} className="grid size-11 place-items-center rounded-full hover:bg-white/15" aria-label={t('nav.settings')}>
+                <IconSettings size={26} />
+              </button>
+            </div>
           </header>
 
           <div className="mt-3 flex items-center gap-3">

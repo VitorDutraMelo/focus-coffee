@@ -17,6 +17,7 @@ import { requestNotificationPermission } from '../lib/notify';
 import { navigate } from '../lib/router';
 import { unlockAudio, playChime } from '../lib/sound';
 import { useGame } from '../store/GameProvider';
+import { RewardedAdButton } from '../components/RewardedAd';
 
 const KIND_LABEL: Record<TimerKind, TKey> = { focus: 'focus.focusTime', shortBreak: 'focus.shortBreak', longBreak: 'focus.longBreak' };
 
@@ -410,7 +411,8 @@ export function RewardModal({ onBreak }: { onBreak?: (kind: 'shortBreak' | 'long
                 {t('focus.levelUp', { n: reward.leveledUpTo })}
               </motion.p>
             )}
-            <Button size="lg" className="mt-6 w-full" onClick={() => act({ type: 'dismissReward' })}>
+            <RewardedAdButton className="mt-5" />
+            <Button size="lg" className="mt-4 w-full" onClick={() => act({ type: 'dismissReward' })}>
               {t('focus.collect')}
             </Button>
             {onBreak && !state.activeTimer && (

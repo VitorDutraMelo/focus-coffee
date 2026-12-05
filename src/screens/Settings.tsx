@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '../art/Barista';
-import { IconBack, IconCheck, IconDownload, IconGlobe, IconRefresh, IconSound, IconUpload, IconBell } from '../art/icons';
+import { IconBack, IconCheck, IconCrown, IconDownload, IconGlobe, IconRefresh, IconSound, IconUpload, IconBell } from '../art/icons';
+import { isPremium } from '../domain/monetization';
+import { privacyOptionsRequired, showPrivacyOptions } from '../monetization/ads';
+import { restore } from '../monetization/store';
 import { AppIcon } from '../art/Brand';
 import { Button, Card, ConfirmModal, Modal, Toggle, ToggleRow, useToast } from '../components/ui';
 import { createInitialState } from '../domain/game';
@@ -42,7 +45,7 @@ function ThemeSwatch({ kind }: { kind: ThemePref }) {
 }
 
 export function Settings({ section }: { section?: string | null }) {
-  const { state, act, replaceState } = useGame();
+  const { state, act, replaceState, now } = useGame();
   const { t, formatDate, formatNumber } = useI18n();
   const toast = useToast();
   const install = useInstallPrompt();
@@ -117,6 +120,30 @@ export function Settings({ section }: { section?: string | null }) {
           </button>
           <h1 className="font-display text-3xl font-bold">{t('settings.title')}</h1>
         </header>
+
+        <Section title={t('premium.title')}>
+          <Card className="divide-y divide-tint/10 p-0">
+            <button type="button" onClick={() => navigate('premium')} className="w-full text-left">
+              <Row icon={<IconCrown size={22} />} title={isPremium(state, now) ? t('premium.active') : t('paywall.getPremium')} hint={t('premium.subtitle')}>
+                <span className="text-muted">›</span>
+              </Row>
+            </button>
+            {isNative() && (
+              <Row icon={<IconRefresh />} title={t('premium.restore')}>
+                <Button size="sm" variant="white" onClick={() => void restore(false)}>
+                  {t('premium.restore')}
+                </Button>
+              </Row>
+            )}
+            {isNative() && privacyOptionsRequired() && (
+              <Row icon={<IconGlobe />} title={t('ads.privacy')} hint={t('ads.privacyHint')}>
+                <Button size="sm" variant="white" onClick={() => void showPrivacyOptions()}>
+                  ›
+                </Button>
+              </Row>
+            )}
+          </Card>
+        </Section>
 
         <Section title={t('settings.profileSection')}>
           <Card className="grid gap-4 p-5">
