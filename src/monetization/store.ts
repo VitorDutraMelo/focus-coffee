@@ -61,9 +61,10 @@ async function accountId(): Promise<string | undefined> {
 
 async function verify(p: PlayPurchase): Promise<Verification> {
   const v = await verifyWithServer(p);
-  // Google refunds purchases that are not acknowledged within 3 days: if the server could
-  // not do it, acknowledge on the device.
-  if ('error' in v && !p.acknowledged) await Billing.acknowledge({ purchaseToken: p.purchaseToken }).catch(() => undefined);
+  // Google refunds purchases that are not acknowledged within 3 days. The server acknowledges
+  // genuine purchases; the device does it too (harmless if already done) so that a failed or
+  // missing server never costs the player their purchase. Rejected purchases are never acknowledged.
+  if (!p.acknowledged && ('error' in v || v.valid)) await Billing.acknowledge({ purchaseToken: p.purchaseToken }).catch(() => undefined);
   return v;
 }
 
@@ -117,9 +118,9 @@ export async function restore(silent: boolean): Promise<void> {
     }
     const results = new Map<string, Verification>();
     await Promise.all(q.purchases.filter((p) => p.purchaseState === PURCHASED).map(async (p) => results.set(p.purchaseToken, await verify(p))));
-    const ent = buildEntitlements(q.purchases, (p) => results.get(p.purchaseToken) ?? { error: 'network' }, Date.now());
-    // Keep the known plan name when Google Play is the only source (server not configured yet).
     const prev = hooks.getState()?.entitlements;
+    const ent = buildEntitlements(q.purchases, (p) => results.get(p.purchaseToken) ?? { error: 'network' }, Date.now(), prev);
+    // Keep the known plan name when Google Play is the only source (server not configured yet).
     if (prev && ent.premium.active && !ent.premium.plan) ent.premium.plan = prev.premium.plan;
     hooks.apply(ent);
     if (!silent) set({ busy: null, message: q.purchases.some((p) => p.purchaseState === PURCHASED) ? 'restored' : 'nothing' });
