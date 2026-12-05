@@ -13,53 +13,65 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid rgb(127 
 <body><main><header><img src="../icons/icon-192.png" alt=""><h1>Focus Coffee</h1></header>
 <nav><a href="#pt">Português</a><a href="#en">English</a><a href="terms.html">Termos · Terms</a><a href="../">Abrir o app · Open the app</a></nav>
 <section id="pt" lang="pt-BR"><h2>Política de Privacidade (Português)</h2>
-<p class="muted">Vigência: 4 de dezembro de 2026 · Vale para o app web Focus Coffee e o app Android Focus Coffee (com.focuscoffee.app), versão 1.1.</p>
+<p class="muted">Vigência: 5 de dezembro de 2026 · Vale para o app web Focus Coffee e o app Android Focus Coffee (com.focuscoffee.app), a partir da versão 1.2.</p>
 <h2>Resumo</h2>
-<p>O Focus Coffee não coleta, vende nem compartilha dados pessoais. Não há conta, login, anúncios, análises (analytics) nem rastreamento. Tudo o que você cria no app fica no seu aparelho.</p>
+<p>Seu progresso (tarefas, sessões, moedas, cafeteria) fica <strong>somente no seu aparelho</strong>. Não há conta, login nem analytics. O <strong>app Android</strong> gratuito mostra anúncios do Google AdMob e oferece compras pela Google Play (assinatura Premium e pacotes temáticos); para isso, alguns dados são tratados pelo Google e pelo nosso servidor de verificação de compras, como descrito abaixo. A versão web não tem anúncios nem compras.</p>
 <h2>O que o app guarda e onde</h2>
-<p>Seu nome ou apelido, nome da cafeteria, tarefas, sessões de foco, moedas, itens, metas, missões, conquistas e configurações ficam salvos <strong>somente no seu aparelho</strong> (armazenamento local do navegador ou do app, IndexedDB). Eles nunca são enviados para nós nem para terceiros. Não temos como ver, acessar ou recuperar esses dados.</p>
+<p>Seu nome ou apelido, nome da cafeteria, tarefas, sessões de foco, moedas, itens, metas, missões, conquistas e configurações ficam salvos <strong>somente no seu aparelho</strong> (IndexedDB). Eles nunca são enviados para nós nem para terceiros. Não temos como ver, acessar ou recuperar esses dados.</p>
+<h2>Anúncios (só no app Android)</h2>
+<p>Quem não é Premium vê anúncios do <strong>Google AdMob</strong>: um vídeo recompensado opcional (você escolhe assistir para ganhar moedas) e, no máximo a cada três sessões de foco, um anúncio de tela cheia depois de uma sessão, nunca durante o foco. O AdMob coleta e trata dados como o <strong>ID de publicidade</strong> do Android, informações do aparelho e da rede (modelo, sistema, idioma, endereço IP) e interações com os anúncios, para exibir, limitar a frequência, medir e prevenir fraude, conforme a <a href="https://policies.google.com/technologies/partner-sites">política do Google para sites e apps parceiros</a>. Nas regiões onde a lei exige (como o Espaço Econômico Europeu e o Reino Unido), o app pede seu <strong>consentimento</strong> pela plataforma de mensagens de consentimento do Google (UMP) antes de anúncios personalizados, e você pode mudar a escolha a qualquer momento em Configurações → Premium → Privacidade dos anúncios. Você também pode redefinir ou excluir o ID de publicidade nas configurações do Android. A assinatura Premium remove todos os anúncios.</p>
+<h2>Compras (só no app Android)</h2>
+<p>A assinatura Premium e os pacotes temáticos são vendidos pela <strong>Google Play</strong>. O pagamento é feito inteiramente pelo Google; nunca recebemos dados do seu cartão ou da sua conta Google. Para confirmar que uma compra é verdadeira e liberar o conteúdo, o app envia ao nosso servidor de verificação (hospedado na Cloudflare) somente o <strong>identificador do produto</strong> e o <strong>token da compra</strong> gerado pela Google Play. O servidor consulta a API da Google Play, responde se a compra é válida e não guarda esses dados. O app também envia à Google Play um identificador aleatório e anônimo da instalação (resumo SHA-256), usado pelo Google para prevenir fraude; ele não identifica você.</p>
 <h2>Backups</h2>
-<p>Você pode exportar um arquivo de backup (JSON) em Configurações. O arquivo é criado no seu aparelho e vai apenas para onde você escolher salvar ou compartilhar (por exemplo Arquivos, Google Drive ou e-mail). A importação lê um arquivo escolhido por você; nada é enviado.</p>
+<p>Você pode exportar um arquivo de backup (JSON) em Configurações. O arquivo é criado no seu aparelho e vai apenas para onde você escolher. Compras não vão no backup: elas são restauradas pela sua conta Google Play em Configurações → Restaurar compras.</p>
 <h2>Notificações</h2>
-<p>Os avisos do timer, o lembrete diário e o lembrete de meta são notificações <em>locais</em>, agendadas no próprio aparelho. Nenhum servidor ou serviço de push é usado. Você pode desativá-las em Configurações ou nas configurações do sistema a qualquer momento.</p>
+<p>Os avisos do timer, o lembrete diário e o lembrete de meta são notificações <em>locais</em>, agendadas no próprio aparelho. Nenhum servidor de push é usado.</p>
 <h2>Permissões no Android</h2>
 <table><tr><th>Permissão</th><th>Motivo</th></tr>
 <tr><td>Notificações (POST_NOTIFICATIONS)</td><td>Mostrar os lembretes que você ativou. Pedida só quando você os ativa.</td></tr>
-<tr><td>Alarmes e lembretes (SCHEDULE_EXACT_ALARM)</td><td>Fazer os avisos do timer chegarem na hora certa. Opcional; concedida nas configurações do sistema.</td></tr>
+<tr><td>Alarmes e lembretes (SCHEDULE_EXACT_ALARM)</td><td>Fazer os avisos do timer chegarem na hora certa. Opcional.</td></tr>
 <tr><td>Executar ao iniciar (RECEIVE_BOOT_COMPLETED)</td><td>Restaurar os lembretes agendados depois que o celular reinicia.</td></tr>
 <tr><td>Manter ativo (WAKE_LOCK)</td><td>Entregar um lembrete agendado com o celular em repouso.</td></tr>
-<tr><td>Internet</td><td>Incluída pelo framework do app. O app não faz nenhuma requisição de rede; todos os arquivos estão dentro dele.</td></tr></table>
+<tr><td>Internet e estado da rede</td><td>Carregar anúncios e verificar compras.</td></tr>
+<tr><td>Faturamento da Google Play (BILLING)</td><td>Fazer compras e restaurá-las.</td></tr>
+<tr><td>ID de publicidade (AD_ID)</td><td>Usado pelo AdMob para anúncios, conforme acima.</td></tr></table>
 <h2>Hospedagem do site</h2>
-<p>A versão web é servida pela Cloudflare. Como qualquer hospedagem, a Cloudflare processa dados técnicos necessários para entregar as páginas (como endereço IP e tipo de navegador), conforme a política de privacidade dela. Não recebemos análises dela e não usamos cookies.</p>
+<p>A versão web e o servidor de verificação são servidos pela Cloudflare, que processa dados técnicos necessários para entregar as páginas (como endereço IP e tipo de navegador), conforme a política de privacidade dela. Não usamos cookies nem analytics.</p>
 <h2>Crianças</h2>
-<p>O app é adequado para todas as idades e não coleta dados de ninguém, inclusive de crianças.</p>
+<p>O app não é direcionado a crianças menores de 13 anos e não coleta intencionalmente dados delas.</p>
 <h2>Como apagar seus dados</h2>
-<p>Use Configurações → Reiniciar progresso, limpe os dados do site no navegador ou desinstale o app Android. Como nada fica em servidor, isso remove tudo.</p>
+<p>Use Configurações → Reiniciar progresso, limpe os dados do site no navegador ou desinstale o app Android. Seus dados de jogo não ficam em servidor. Para dados de anúncios, redefina ou exclua o ID de publicidade nas configurações do Android; o histórico de compras fica na sua conta Google Play.</p>
 <h2>Alterações e contato</h2>
 <p>Se esta política mudar, a nova versão será publicada neste endereço com nova data de vigência. Dúvidas: <a href="https://github.com/VitorDutraMelo/focus-coffee/issues">https://github.com/VitorDutraMelo/focus-coffee/issues</a>.</p></section>
 <section id="en" lang="en-GB"><h2>Privacy Policy (English)</h2>
-<p class="muted">Effective date: 4 December 2026 · Applies to the Focus Coffee web app and the Focus Coffee Android app (com.focuscoffee.app), version 1.1.</p>
+<p class="muted">Effective date: 5 December 2026 · Applies to the Focus Coffee web app and the Focus Coffee Android app (com.focuscoffee.app), from version 1.2.</p>
 <h2>In short</h2>
-<p>Focus Coffee does not collect, sell or share any personal data. There is no account, no sign-in, no advertising, no analytics and no tracking. Everything you create in the app stays on your device.</p>
+<p>Your progress (tasks, sessions, coins, café) stays <strong>only on your device</strong>. There is no account, no sign-in and no analytics. The free <strong>Android app</strong> shows Google AdMob ads and offers purchases through Google Play (a Premium subscription and theme packs); for that, some data is handled by Google and by our purchase-verification server, as described below. The web version has no ads and no purchases.</p>
 <h2>What the app stores, and where</h2>
-<p>Your name or nickname, café name, tasks, focus sessions, coins, items, goals, missions, achievements and settings are saved <strong>only on your device</strong> (in the browser's or the app's local storage, IndexedDB). They are never sent to us or to anyone else. We cannot see, access or recover them.</p>
+<p>Your name or nickname, café name, tasks, focus sessions, coins, items, goals, missions, achievements and settings are saved <strong>only on your device</strong> (IndexedDB). They are never sent to us or to anyone else. We cannot see, access or recover them.</p>
+<h2>Advertising (Android app only)</h2>
+<p>Non-Premium users see <strong>Google AdMob</strong> ads: an optional rewarded video (you choose to watch it to earn coins) and, at most once every three focus sessions, a full-screen ad after a session, never during focus. AdMob collects and processes data such as the Android <strong>advertising ID</strong>, device and network information (model, OS, language, IP address) and ad interactions, to serve and cap ads, measure them and prevent fraud, under <a href="https://policies.google.com/technologies/partner-sites">Google's policy for partner sites and apps</a>. Where the law requires it (such as the European Economic Area and the UK), the app asks for your <strong>consent</strong> through Google's User Messaging Platform (UMP) before personalised ads, and you can change your choice at any time in Settings → Premium → Ad privacy choices. You can also reset or delete your advertising ID in Android settings. A Premium subscription removes all ads.</p>
+<h2>Purchases (Android app only)</h2>
+<p>The Premium subscription and theme packs are sold through <strong>Google Play</strong>. Payment is handled entirely by Google; we never receive your card or Google account details. To confirm that a purchase is genuine and unlock it, the app sends our verification server (hosted on Cloudflare) only the <strong>product identifier</strong> and the <strong>purchase token</strong> issued by Google Play. The server checks it with the Google Play API, answers whether it is valid and does not store it. The app also gives Google Play a random, anonymous install identifier (a SHA-256 digest), which Google uses to prevent fraud; it does not identify you.</p>
 <h2>Backups</h2>
-<p>You can export a backup file (JSON) from Settings. The file is created on your device and goes only where you choose to save or share it (for example your files, Google Drive or e-mail). Importing a backup reads a file you pick; nothing is uploaded.</p>
+<p>You can export a backup file (JSON) from Settings. The file is created on your device and goes only where you choose. Purchases are not part of a backup: they are restored from your Google Play account in Settings → Restore purchases.</p>
 <h2>Notifications</h2>
-<p>Timer, daily and goal reminders are <em>local</em> notifications scheduled on your device. No push service or server is involved. You can turn them off in Settings or in your system settings at any time.</p>
+<p>Timer, daily and goal reminders are <em>local</em> notifications scheduled on your device. No push service is involved.</p>
 <h2>Android permissions</h2>
 <table><tr><th>Permission</th><th>Why</th></tr>
 <tr><td>Notifications (POST_NOTIFICATIONS)</td><td>Show the reminders you turned on. Asked only when you enable them.</td></tr>
-<tr><td>Alarms &amp; reminders (SCHEDULE_EXACT_ALARM)</td><td>Make timer alerts arrive on time. Optional; you grant it in system settings.</td></tr>
+<tr><td>Alarms &amp; reminders (SCHEDULE_EXACT_ALARM)</td><td>Make timer alerts arrive on time. Optional.</td></tr>
 <tr><td>Run at start-up (RECEIVE_BOOT_COMPLETED)</td><td>Restore your scheduled reminders after the phone restarts.</td></tr>
 <tr><td>Wake lock</td><td>Deliver a scheduled reminder while the phone is idle.</td></tr>
-<tr><td>Internet</td><td>Included by the app framework. The app itself makes no network requests; all its files are inside the app.</td></tr></table>
+<tr><td>Internet and network state</td><td>Load ads and verify purchases.</td></tr>
+<tr><td>Google Play billing (BILLING)</td><td>Make and restore purchases.</td></tr>
+<tr><td>Advertising ID (AD_ID)</td><td>Used by AdMob for ads, as above.</td></tr></table>
 <h2>Website hosting</h2>
-<p>The web version is served by Cloudflare. Like any web host, Cloudflare processes technical data needed to deliver the pages (such as IP address and browser type) under its own privacy policy. We do not receive analytics from it and use no cookies.</p>
+<p>The web version and the verification server are served by Cloudflare, which processes technical data needed to deliver them (such as IP address and browser type) under its own privacy policy. We use no cookies and no analytics.</p>
 <h2>Children</h2>
-<p>The app is suitable for all ages and collects no data from anyone, including children.</p>
+<p>The app is not directed at children under 13 and does not knowingly collect their data.</p>
 <h2>Deleting your data</h2>
-<p>Use Settings → Reset progress, clear the site's data in your browser, or uninstall the Android app. Because nothing is stored on a server, that removes everything.</p>
+<p>Use Settings → Reset progress, clear the site's data in your browser, or uninstall the Android app. Your game data is never stored on a server. For advertising data, reset or delete your advertising ID in Android settings; purchase history stays in your Google Play account.</p>
 <h2>Changes and contact</h2>
 <p>If this policy changes, the new version will be published at this address with a new effective date. Questions: <a href="https://github.com/VitorDutraMelo/focus-coffee/issues">https://github.com/VitorDutraMelo/focus-coffee/issues</a>.</p></section>
 </main></body></html>

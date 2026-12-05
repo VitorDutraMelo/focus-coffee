@@ -16,4 +16,4 @@ As capturas são telas reais do app (build de produção), com dados de exemplo;
 
 Tablet: o app tem layout responsivo para telas grandes, mas não foram geradas capturas de tablet; elas são opcionais na Play Store.
 
-**Categoria sugerida:** Produtividade · **Tags:** timer de foco, pomodoro, produtividade · **Preço:** Gratuito · **Contém anúncios:** Não · **Compras no app:** Não
+**Categoria sugerida:** Produtividade · **Tags:** timer de foco, pomodoro, produtividade · **Preço:** Gratuito · **Contém anúncios:** Sim (AdMob, só no app Android) · **Compras no app:** Sim (Premium mensal/anual e 3 pacotes temáticos). Configuração dos produtos, AdMob e servidor: `../docs/MONETIZATION.md`

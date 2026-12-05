@@ -41,9 +41,19 @@ O Focus Coffee é um timer de foco e Pomodoro com um toque de jogo: cada minuto 
 • Modo escuro e cafeteria que muda com a hora do dia
 • Sons ambientes originais para ajudar na concentração
 
-🔒 PRIVADO E SEM INTERNET
-• Sem conta, sem anúncios e sem rastreamento
-• Seus dados ficam só no seu aparelho e funcionam offline
+🔒 PRIVADO E OFFLINE
+• Sem conta e sem login
+• Seu progresso fica só no seu aparelho e o timer funciona offline
 • Backup em arquivo para guardar ou levar para outro aparelho
 
-Grátis, sem anúncios e sem compras dentro do app.
+👑 FOCUS COFFEE PREMIUM (OPCIONAL)
+• Sem anúncios
+• 5 itens dourados exclusivos
+• +10% de moedas em toda sessão de foco
+• Assinatura mensal ou anual pela Google Play, cancele quando quiser
+
+🌸 PACOTES TEMÁTICOS
+• Sakura, Inverno Aconchegante e Luz das Estrelas: 5 itens novos cada
+• Compra única, sua para sempre e restaurável na mesma conta Google
+
+Grátis para baixar e usar. Contém anúncios (um vídeo opcional rende moedas extras) e compras opcionais. Tudo o que é ganho com moedas continua gratuito.
