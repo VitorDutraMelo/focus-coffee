@@ -45,7 +45,7 @@ Legenda da coluna "Verificado": **auto** = coberto por testes automatizados (Vit
 
 ## Pop-ups (fila única)
 
-Um pop-up por vez, em ordem fixa: **compra concluída → recompensa da sessão (com novo nível) → conquista → meta/etapa da cafeteria → novo nível ganho fora de sessão (missões) → fim da pausa**. O próximo só aparece depois que o anterior saiu da tela. Pop-ups automáticos esperam se o usuário estiver com um diálogo aberto (editar tarefa, confirmar cancelamento etc.).
+Um pop-up por vez, em ordem fixa: **compra concluída → recompensa da sessão (com novo nível) → conquista → meta/etapa da cafeteria → novo nível ganho fora de sessão (missões) → fim da pausa → Premium terminou → nova versão disponível**. Novo nível fora de sessão, Premium terminou e nova versão **esperam o fim da sessão de foco** (nunca interrompem o foco). O próximo só aparece depois que o anterior saiu da tela. Pop-ups automáticos esperam se o usuário estiver com um diálogo aberto (editar tarefa, confirmar cancelamento etc.).
 
 | Evento | Forma |
 |---|---|
@@ -58,7 +58,11 @@ Um pop-up por vez, em ordem fixa: **compra concluída → recompensa da sessão 
 | Confirmar cancelamento de sessão | Diálogo de confirmação |
 | Premium assinado / pacote liberado | Pop-up (novo; antes era só um toast na tela Premium) |
 | Compras restauradas, erro de pagamento, pagamento pendente | Toast (agora em qualquer tela) |
-| Atualização disponível (web) | Faixa com botão "Recarregar" |
+| Atualização disponível (web) | Faixa com botão "Recarregar" (escondida durante o foco) |
+| Nova versão do APK de teste | Pop-up com versão atual, nova, notas, "Atualizar agora" / "Mais tarde" (novo) |
+| Premium terminou (assinatura expirada ou cancelada) | Pop-up com a coroa, uma vez por período (novo) |
+| Item novo liberado na loja (nível, etapa, conquista) | Toast com o item (novo) |
+| Pagamento recebido mas ainda não confirmado (Google Play) | Toast (novo) |
 | Backup exportado / importado | Toast |
 
 Toasts aparecem **um por vez** (fila, sem repetir a mesma mensagem) e esperam enquanto um pop-up está na tela. O app não usa `alert()`, `confirm()` nem `prompt()`.
@@ -71,6 +75,8 @@ Toasts aparecem **um por vez** (fila, sem repetir a mesma mensagem) e esperam en
 | Fim da pausa | sinal próprio, descendente | 3 pulsos curtos |
 | Recompensa | moedas | 1 pulso |
 | Conquista / meta / nível / compra | fanfarra curta | padrão de comemoração |
+| Início da sessão | dois toques curtos | 1 pulso curto |
+| Nova etapa da cafeteria | arpejo ascendente | padrão longo |
 
 Todos os sons são sintetizados no aparelho (sem arquivos de áudio). Respeitam **Sons** e **Vibração** em Configurações e o modo do aparelho (acima). Um fim de timer percebido mais de 10 s depois (app fechado/em segundo plano) não toca nada: a notificação já avisou.
 

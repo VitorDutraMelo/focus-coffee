@@ -23,7 +23,7 @@
   <img src="https://img.shields.io/badge/platforms-Web%20(PWA)%20%7C%20Android%208.0%2B-4FA85A" alt="Platforms: Web (PWA) and Android 8.0+">
   <a href="https://github.com/VitorDutraMelo/focus-coffee/actions/workflows/ci.yml"><img src="https://github.com/VitorDutraMelo/focus-coffee/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/VitorDutraMelo/focus-coffee/actions/workflows/android.yml"><img src="https://github.com/VitorDutraMelo/focus-coffee/actions/workflows/android.yml/badge.svg" alt="Android build"></a>
-  <img src="https://img.shields.io/badge/tests-167%20passing-4FA85A" alt="167 tests passing">
+  <img src="https://img.shields.io/badge/tests-227%20passing-4FA85A" alt="227 tests passing">
   <br>
   <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white" alt="React 19">
   <img src="https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
@@ -179,7 +179,7 @@ An optional subscription on the Android app, sold through Google Play:
 **Version 1.2.0 — Monetization Edition** ([changelog](CHANGELOG.md) · [full status](PROJECT_STATUS.md))
 
 - ✅ Web app live on Cloudflare, updated automatically from `main`.
-- ✅ 167 automated tests, lint, type check and build pass on every push.
+- ✅ 227 automated tests, lint, type check and build pass on every push.
 - ✅ Android debug APK, release AAB and release APK built and verified in CI.
 - 🧪 Android: test build — real-device testing in progress.
 - ⏳ Google Play: account, store listing, products, purchase-verification key and AdMob account still to be set up ([guide](docs/MONETIZATION.md)).
@@ -208,7 +208,7 @@ Found a bug or have an idea? **[Open an issue](https://github.com/VitorDutraMelo
 ## 📄 Credits & licence
 
 - Original artwork, characters, icons and the café scenes were drawn for this project. Ambient sounds are original and synthesised in code.
-- Fonts: Fredoka and Nunito (SIL Open Font License). Open-source libraries keep their own licences — see **[CREDITS.md](CREDITS.md)**.
+- Fonts: Fredoka and Nunito (SIL Open Font License). Open-source libraries keep their own licences — see **[CREDITS.md](CREDITS.md)** and **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**.
 - © 2026 Focus Coffee. The source code and original artwork are **proprietary** — see **[LICENSE](LICENSE)**.
 
 ---

@@ -23,7 +23,7 @@
   <img src="https://img.shields.io/badge/plataformas-Web%20(PWA)%20%7C%20Android%208.0%2B-4FA85A" alt="Plataformas: Web (PWA) e Android 8.0+">
   <a href="https://github.com/VitorDutraMelo/focus-coffee/actions/workflows/ci.yml"><img src="https://github.com/VitorDutraMelo/focus-coffee/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/VitorDutraMelo/focus-coffee/actions/workflows/android.yml"><img src="https://github.com/VitorDutraMelo/focus-coffee/actions/workflows/android.yml/badge.svg" alt="Build Android"></a>
-  <img src="https://img.shields.io/badge/testes-167%20aprovados-4FA85A" alt="167 testes aprovados">
+  <img src="https://img.shields.io/badge/testes-227%20aprovados-4FA85A" alt="227 testes aprovados">
   <br>
   <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white" alt="React 19">
   <img src="https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
@@ -179,7 +179,7 @@ Uma assinatura opcional no app Android, vendida pela Google Play:
 **Versão 1.2.0 — Monetization Edition** ([changelog](CHANGELOG.md) · [status completo](PROJECT_STATUS.md))
 
 - ✅ App web no ar na Cloudflare, atualizado automaticamente a partir da `main`.
-- ✅ 167 testes automáticos, lint, verificação de tipos e build passam a cada push.
+- ✅ 227 testes automáticos, lint, verificação de tipos e build passam a cada push.
 - ✅ APK de debug, AAB de release e APK de release do Android gerados e verificados no CI.
 - 🧪 Android: versão de testes — testes em aparelho real em andamento.
 - ⏳ Google Play: conta, página na loja, produtos, chave de verificação de compras e conta AdMob ainda a configurar ([guia](docs/MONETIZATION.md)).
@@ -208,7 +208,7 @@ Encontrou um erro ou tem uma ideia? **[Abra uma issue](https://github.com/VitorD
 ## 📄 Créditos e licença
 
 - Artes originais, personagens, ícones e cenas da cafeteria foram desenhados para este projeto. Os sons ambientes são originais e sintetizados em código.
-- Fontes: Fredoka e Nunito (SIL Open Font License). As bibliotecas de código aberto mantêm suas próprias licenças — veja **[CREDITS.md](CREDITS.md)**.
+- Fontes: Fredoka e Nunito (SIL Open Font License). As bibliotecas de código aberto mantêm suas próprias licenças — veja **[CREDITS.md](CREDITS.md)** e **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**.
 - © 2026 Focus Coffee. O código-fonte e as artes originais são **proprietários** — veja **[LICENSE](LICENSE)**.
 
 ---

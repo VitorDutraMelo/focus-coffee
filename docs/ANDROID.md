@@ -64,6 +64,11 @@ Sem o segredo, o workflow avisa (`FC_TEST_KEY_SEED is not set`) e usa a chave de
 
 A chave de teste é separada da chave de upload da Play Store (acima) e nunca deve ser usada para publicar na loja.
 
+## Repositório público de downloads e teste em emulador
+- **Publicação**: ao publicar a release `vX.Y.Z` no repositório principal, o workflow também publica o APK de teste em `VitorDutraMelo/focus-coffee-downloads` se o secret `DOWNLOADS_PUBLISH_TOKEN` existir. Crie-o assim: GitHub → foto do perfil → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token** → *Repository access: Only select repositories* → `focus-coffee-downloads` → *Permissions → Contents: Read and write* → gerar → copie e cole em **focus-coffee → Settings → Secrets and variables → Actions → New repository secret**, nome `DOWNLOADS_PUBLISH_TOKEN`. O token só consegue escrever no repositório de downloads e nunca vai para o app.
+- **Emulador**: o job `emulator` (Android 14) roda em execução manual (Actions → Android → Run workflow), em releases e em commits com `[emulator]` na mensagem. Ele **não substitui** o teste em aparelho real abaixo.
+- **Google Play App Signing**: no Play Console o Google guarda a chave do app; você envia o AAB assinado com a **chave de upload** (secrets `FC_KEYSTORE_*`). A chave de teste (`FC_TEST_KEY_SEED`, app `.debug`) é separada e nunca deve ser usada na Play.
+
 ## Build local (opcional)
 
 Requer Node 24+, JDK 21 e Android SDK (Platform 37, Build-Tools).

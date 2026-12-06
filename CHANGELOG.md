@@ -2,8 +2,13 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
-## [1.2.1] — 2026-12-06 — Notifications & pop-ups
+## [1.2.1] — 2026-12-06 — Notifications, pop-ups, quality & security
 ### Added
+- **Update check for test APKs**: reads the public releases of `VitorDutraMelo/focus-coffee-downloads` (no credentials), compares versions properly (stable/beta), offers only newer versions from official addresses, shows a pop-up with current/new version and notes ("Update now" / "Later"), never during focus, never forced, never repeated for a version put off with "Later", fails silently offline (docs/UPDATES.md). Google Play / App Store builds only update through the store.
+- **Settings → About Focus Coffee**: installed version, build, channel, check for updates, what's new, privacy, terms, support and "copy app information" for bug reports.
+- Pop-ups for **Premium ended** and **new version available**; toast when an item is **unlocked** in the shop; sounds for **session start** and **café evolution**.
+- **Emulator smoke test** in CI (Android 14: install, launch, restart, update over the app keeping its data) and publishing of the test APK in the public downloads repository (`DOWNLOADS_PUBLISH_TOKEN`).
+- Proprietary licence (`LICENSE`) and `THIRD_PARTY_NOTICES.md`; docs/SECURITY.md, docs/PRIVATE_REPO.md, docs/PLAY_TESTING.md, docs/IOS.md, docs/TESTING.md.
 - **Task reminders**: tasks can have a time on their date; the Android app reminds you then (open tasks only, next 30 days, up to 24 at a time).
 - **Quiet hours** (can cross midnight) for non-essential reminders (daily and goal); timer alerts and task times still arrive.
 - **Vibration** setting and distinct sounds for focus end, break end, rewards and achievements. Sounds and vibration follow the phone's silent/vibrate mode and Do Not Disturb (new small native plugin `FocusDevice`; `VIBRATE` is a normal permission, never asked).
@@ -12,7 +17,13 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - **Persistent test signing key** for the test APK, rebuilt in CI from the `FC_TEST_KEY_SEED` secret, so future test APKs install over the previous one without uninstalling (docs/ANDROID.md).
 - docs/NOTIFICATIONS.md: behaviour in every situation (open, background, locked, offline, closed, reboot, force stop, denied permission) and what still needs a real-device test.
 
+### Security
+- **Google Play builds never unlock a purchase without the verification server's confirmation**, acknowledge only confirmed purchases and keep purchases unavailable while the server is not configured. Test APKs keep a provisional unlock of at most 3 days counted from Google's purchase time, so restarting, blocking the network or reinstalling cannot renew it.
+- Full-history credential scan: nothing found. Dev dependency `tar` upgraded (override) — `npm audit`: 0 vulnerabilities. CI now runs `npm audit` and fails if the public build contains source maps, internal files or keys.
+- Links opened by the app are limited to https on official hosts (same list in TypeScript and Java, tested).
+
 ### Fixed
+- Offline start could fail behind servers that send `Vary: Origin` (the service worker now ignores `Vary` for its own cached files).
 - Notification syncs now run in order and cancel everything the app still has pending, so a cancelled or paused session can never keep an alert and nothing is scheduled twice.
 - The timer alert is scheduled as soon as the app is hidden (page visibility), a little earlier than before.
 - Timer sounds no longer play late when the app is reopened after the system notification already announced the end.
