@@ -18,3 +18,5 @@ Both are bundled with the app (no external requests) and may be used commerciall
 
 ## Open-source libraries
 Capacitor and its official plugins — app, filesystem, local-notifications, share, splash-screen (MIT) · @capacitor-community/admob (MIT), which bundles the Google Mobile Ads SDK and User Messaging Platform (Google terms) · Google Play Billing Library (Android Software Development Kit Licence) · React, React DOM (MIT) · Framer Motion (MIT) · idb (ISC) · Vite (MIT) · Tailwind CSS (MIT) · TypeScript (Apache-2.0) · Vitest (MIT) · Testing Library (MIT) · fake-indexeddb (Apache-2.0) · ESLint (MIT). See each package's licence in `node_modules`.
+
+Full licence texts of the packages shipped in the app: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
