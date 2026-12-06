@@ -17,9 +17,20 @@ adb install -r "$APK" && pass "install" || { fail "install"; exit 1; }
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
 launch
 adb shell pidof "$PKG" >/dev/null && pass "app is running after launch" || fail "app is not running"
+# The WebView exposes its content to the accessibility tree once rendered (software GPU is slow).
+UI_OK=0
+for i in $(seq 1 8); do
+  dump_ui 1-launch
+  if grep -qiE 'Focus Coffee|Bem-vind|Welcome|Começar|Let.s brew|Vamos|Start' "$OUT/1-launch.xml"; then UI_OK=1; break; fi
+  sleep 8
+done
 adb exec-out screencap -p > "$OUT/1-launch.png"
-dump_ui 1-launch
-grep -qiE 'Focus Coffee|Bem-vindo|Welcome|Começar|Start' "$OUT/1-launch.xml" && pass "UI text visible (WebView rendered)" || fail "no app text in the UI tree"
+if [ $UI_OK = 1 ]; then pass "UI text visible (WebView rendered)"; else
+  fail "no app text in the UI tree"
+  echo "UI tree (start):"; head -c 2000 "$OUT/1-launch.xml"; echo
+  grep -oE 'text="[^"]+"|content-desc="[^"]+"|class="[^"]+"' "$OUT/1-launch.xml" | sort | uniq -c | head -30
+  adb logcat -d | grep -E "Capacitor|chromium|WebView" | tail -30
+fi
 
 # Data written by the app (IndexedDB / localStorage) survives a force stop and an update.
 DATA_BEFORE=$(adb shell "run-as $PKG du -s app_webview" 2>/dev/null | awk '{print $1}')
