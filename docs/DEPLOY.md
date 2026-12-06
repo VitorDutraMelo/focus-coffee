@@ -7,7 +7,7 @@ Focus Coffee is hosted on **Cloudflare Pages** (free plan, automatic HTTPS), con
 | Setting | Value |
 |---|---|
 | Project name | `focus-coffee` |
-| Production URL | https://focus-coffee.pages.dev |
+| Production URL | https://focus-coffee.vitordutra1125.workers.dev |
 | Git repository | `VitorDutraMelo/focus-coffee` |
 | Production branch | `main` (automatic deployments on) |
 | Framework preset | None |
@@ -47,7 +47,7 @@ npm run check            # lint + typecheck + tests + build must pass
 git commit -am "…"
 git push origin main     # Cloudflare builds and deploys automatically (~1–2 min)
 ```
-Then open https://focus-coffee.pages.dev: users with the app open see an **Update** button; tapping it loads the new version without touching their data.
+Then open https://focus-coffee.vitordutra1125.workers.dev: users with the app open see an **Update** button; tapping it loads the new version without touching their data.
 
 - Prefer working on a branch and opening a pull request: CI runs, and Cloudflare publishes a preview URL for the branch before you merge.
 - **Changing the saved data format?** Bump `CURRENT_SCHEMA_VERSION` and add a migration (see `docs/ARCHITECTURE.md`) so existing players keep their progress.

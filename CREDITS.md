@@ -7,7 +7,9 @@ Sounds — chimes (`src/lib/sound.ts`) and ambient soundscapes (`src/lib/ambient
 
 Store graphics (`store/`) and Android icons/splash are generated from the same original artwork (`scripts/generate-android-assets.mjs`, `scripts/generate-store-graphics.mjs`); screenshots are real app screens.
 
-The 20 paid items (3 theme packs and 5 Premium items, V1.2) are original vector artwork drawn in code for this project, like the rest of the café.
+The 25 paid items of V1.2 (4 theme packs — Japanese, London, Christmas and Luxury Coffee — and the 5-item Premium Starlight collection) are original vector artwork drawn in code for this project, like the rest of the café.
+
+README images (`docs/assets/readme/`) are real screenshots of the production build with sample data, plus a banner composed from the app's own icon, fonts and screenshots (`scripts/readme-assets.sh`).
 
 ## Fonts
 - **Fredoka** — © The Fredoka Project Authors, SIL Open Font License 1.1 (via `@fontsource/fredoka`).

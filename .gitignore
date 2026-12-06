@@ -6,3 +6,7 @@ dist
 coverage
 *.zip
 .wrangler
+
+# README media pipeline scratch
+.readme-frames/
+scripts/readme/.banner-*.html
