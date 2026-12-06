@@ -27,6 +27,7 @@ export function useStoreMessages() {
       nothing: t('premium.nothingToRestore'),
       unavailable: t('premium.unavailable'),
       verifying: t('premium.verifying'),
+      unverified: t('premium.unverified'),
     };
     toast(map[m] ?? m, { tone: m === 'error' || m === 'unavailable' ? 'error' : 'default' });
   };

@@ -1,14 +1,15 @@
 // Purchase manager: loads prices, runs purchases, verifies them and keeps entitlements in
 // sync with Google Play (restore on start-up and when the app returns after a while).
+import { distribution, isCommercial } from '../lib/distribution';
 import { useSyncExternalStore } from 'react';
 import { PACK_IDS, SUBSCRIPTION_ID } from '../domain/monetization';
 import type { Entitlements, GameState } from '../domain/types';
 import { isNative } from '../lib/platform';
 import { Billing, RESPONSE, type PlayProduct } from './billing';
-import { buildEntitlements, mergePurchase, PENDING, PURCHASED, type PlayPurchase, type Verification } from './entitlements';
-import { verifyWithServer } from './verifyClient';
+import { buildEntitlements, mergePurchase, PENDING, PURCHASED, type PlayPurchase, type PurchasePolicy, type Verification } from './entitlements';
+import { apiBase, verifyWithServer } from './verifyClient';
 
-export type StoreMessage = 'thanks' | 'pending' | 'error' | 'cancelled' | 'restored' | 'nothing' | 'unavailable' | 'verifying';
+export type StoreMessage = 'thanks' | 'pending' | 'error' | 'cancelled' | 'restored' | 'nothing' | 'unavailable' | 'verifying' | 'unverified';
 
 export interface StoreState {
   native: boolean;
@@ -61,12 +62,19 @@ async function accountId(): Promise<string | undefined> {
   }
 }
 
+/** Commercial builds (Google Play) never unlock without server proof; test APKs may (see entitlements.ts). */
+let policy: PurchasePolicy = 'commercial';
+export const purchasePolicy = () => policy;
+
 async function verify(p: PlayPurchase): Promise<Verification> {
   const v = await verifyWithServer(p);
   // Google refunds purchases that are not acknowledged within 3 days. The server acknowledges
-  // genuine purchases; the device does it too (harmless if already done) so that a failed or
-  // missing server never costs the player their purchase. Rejected purchases are never acknowledged.
-  if (!p.acknowledged && ('error' in v || v.valid)) await Billing.acknowledge({ purchaseToken: p.purchaseToken }).catch(() => undefined);
+  // genuine purchases. Test builds also acknowledge on the device so a missing server never costs
+  // a tester their purchase. Commercial builds acknowledge only what the server confirmed: an
+  // unconfirmed purchase is retried on the next start-up and, if it can never be confirmed, Google
+  // refunds it. Rejected purchases are never acknowledged.
+  const ok = 'valid' in v ? v.valid : policy === 'test';
+  if (!p.acknowledged && ok) await Billing.acknowledge({ purchaseToken: p.purchaseToken }).catch(() => undefined);
   return v;
 }
 
@@ -85,20 +93,26 @@ async function onPurchasesUpdated(e: { responseCode: number; purchases: PlayPurc
     const v = await verify(p);
     const current = hooks.getState();
     if (!current) continue;
-    hooks.apply(mergePurchase(current.entitlements, p, v, Date.now()));
-    const ok = !('valid' in v && !v.valid);
-    set({ busy: null, message: ok ? 'thanks' : 'error', purchased: ok ? (p.productIds[0] ?? null) : null });
+    hooks.apply(mergePurchase(current.entitlements, p, v, Date.now(), current.entitlements, policy));
+    const granted = 'valid' in v ? v.valid : policy === 'test';
+    const message: StoreMessage = granted ? 'thanks' : 'valid' in v ? 'error' : 'unverified';
+    set({ busy: null, message, purchased: granted ? (p.productIds[0] ?? null) : null });
   }
 }
 
 export async function initMonetization(h: Hooks): Promise<void> {
   hooks = h;
   if (!isNative()) return;
+  const d = await distribution();
+  policy = isCommercial(d.channel) ? 'commercial' : 'test';
   set({ native: true, status: 'loading' });
+  // Commercial build without the verification server: real purchases stay unavailable (nothing
+  // could be confirmed). Purchases already verified on this device are still restored below.
+  const serverReady = !!apiBase();
   try {
     await Billing.addListener('purchasesUpdated', (e) => void onPurchasesUpdated(e));
     const { products } = await Billing.getProducts({ subscriptionId: SUBSCRIPTION_ID, inappIds: PACK_IDS });
-    set({ status: 'ready', products: Object.fromEntries(products.map((p) => [p.productId, p])) });
+    set({ status: policy === 'commercial' && !serverReady ? 'unavailable' : 'ready', products: Object.fromEntries(products.map((p) => [p.productId, p])) });
   } catch {
     set({ status: 'unavailable' });
   }
@@ -122,7 +136,7 @@ export async function restore(silent: boolean): Promise<void> {
     const results = new Map<string, Verification>();
     await Promise.all(q.purchases.filter((p) => p.purchaseState === PURCHASED).map(async (p) => results.set(p.purchaseToken, await verify(p))));
     const prev = hooks.getState()?.entitlements;
-    const ent = buildEntitlements(q.purchases, (p) => results.get(p.purchaseToken) ?? { error: 'network' }, Date.now(), prev);
+    const ent = buildEntitlements(q.purchases, (p) => results.get(p.purchaseToken) ?? { error: 'network' }, Date.now(), prev, policy);
     // Keep the known plan name when Google Play is the only source (server not configured yet).
     if (prev && ent.premium.active && !ent.premium.plan) ent.premium.plan = prev.premium.plan;
     hooks.apply(ent);

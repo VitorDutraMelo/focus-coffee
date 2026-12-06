@@ -228,3 +228,48 @@ describe('schema v4 and backups', () => {
     expect(back.cafe.equipped.machines).toBe('machine-drip');
   });
 });
+
+describe('V1.2.1 — purchase policy', () => {
+  const validPack = { valid: true, type: 'inapp', productId: 'pack_london', pack: 'pack_london', needsAck: false } as const;
+  it('commercial builds never unlock anything new without a valid server answer', () => {
+    for (const error of ['not_configured', 'network', 'upstream'] as const) {
+      const e = mergePurchase(defaultEntitlements(), purchase('premium'), { error }, T0 + 1000, defaultEntitlements(), 'commercial');
+      expect(e.premium.active).toBe(false);
+      expect(e.provisional).toEqual([]);
+      expect(mergePurchase(defaultEntitlements(), purchase('pack_london'), { error }, T0, defaultEntitlements(), 'commercial').packs).toEqual([]);
+    }
+    expect(mergePurchase(defaultEntitlements(), purchase('pack_london'), validPack, T0, defaultEntitlements(), 'commercial').packs).toEqual(['pack_london']);
+  });
+
+  it('commercial builds keep what this device already verified, Premium only until the verified end', () => {
+    const verified = { ...premium(T0 + 5 * DAY), packs: ['pack_london' as const] };
+    const offline = buildEntitlements([purchase('premium'), purchase('pack_london')], () => ({ error: 'network' }), T0, verified, 'commercial');
+    expect(offline).toMatchObject({ premium: { active: true, until: T0 + 5 * DAY }, packs: ['pack_london'] });
+    expect(buildEntitlements([purchase('premium')], () => ({ error: 'network' }), T0 + 6 * DAY, verified, 'commercial').premium.active).toBe(false);
+    // A provisional unlock from a test build is not "verified".
+    const provisional = { ...premium(T0 + DAY), packs: ['pack_london' as const], provisional: ['premium', 'pack_london'] };
+    expect(buildEntitlements([purchase('premium'), purchase('pack_london')], () => ({ error: 'network' }), T0, provisional, 'commercial')).toMatchObject({ premium: { active: false }, packs: [] });
+  });
+
+  it('the 3-day provisional window (test builds) cannot be renewed by restarting, blocking the network or reinstalling', () => {
+    const p = purchase('premium');
+    let e = defaultEntitlements();
+    // Restart every day: each rebuild uses the previous state.
+    for (let day = 0; day < 6; day++) e = buildEntitlements([p], () => ({ error: 'not_configured' }), T0 + day * DAY, e);
+    expect(e.premium.active).toBe(false);
+    expect(isPremium({ entitlements: buildEntitlements([p], () => ({ error: 'not_configured' }), T0 + DAY, e) }, T0 + DAY)).toBe(true);
+    // Reinstall (no previous state) after the window: nothing.
+    expect(buildEntitlements([p], () => ({ error: 'network' }), T0 + 4 * DAY).premium.active).toBe(false);
+    expect(buildEntitlements([purchase('pack_japanese')], () => ({ error: 'not_configured' }), T0 + 4 * DAY).packs).toEqual([]);
+    // The window ends 3 days after Google's purchase time, not after the last start-up.
+    expect(mergePurchase(defaultEntitlements(), p, { error: 'not_configured' }, T0 + 2 * DAY).premium.until).toBe(T0 + PROVISIONAL_MS);
+    // A purchase time in the future (bad clock) is not trusted.
+    expect(mergePurchase(defaultEntitlements(), purchase('pack_luxury', { purchaseTime: T0 + 10 * DAY }), { error: 'network' }, T0).packs).toEqual([]);
+  });
+
+  it('backups never carry purchases', () => {
+    const s = withEnt(onboarded(), { ...premium(T0 + 30 * DAY), packs: ['pack_luxury'] });
+    const restored = inspectBackup(serializeBackup(s)).state;
+    expect(restored.entitlements).toEqual(defaultEntitlements());
+  });
+});

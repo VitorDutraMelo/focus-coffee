@@ -26,14 +26,18 @@ export const PROVISIONAL_MS = 3 * 86_400_000;
 
 /**
  * Applies one purchase to the entitlements. Rejected purchases unlock nothing.
- * Without a server answer:
- *  - server not set up yet (`not_configured`): Google Play's word on this device is trusted, for
- *    PROVISIONAL_MS at a time (re-checked at every start-up and restore);
- *  - server set up but unreachable (`network` / `upstream`): only a purchase made in the last
- *    PROVISIONAL_MS, or one this device had already verified (`previous`), is honoured. Blocking
- *    the network therefore cannot unlock anything new.
+ * Without a server answer (server not set up, unreachable or failing):
+ *  - what this device had already verified with the server (`previous`, not provisional) is kept,
+ *    Premium only until its verified end date;
+ *  - 'test' policy only: a purchase made less than PROVISIONAL_MS ago (Google's purchase time, not
+ *    the device's start-up time) is unlocked provisionally until purchaseTime + PROVISIONAL_MS.
+ *    Restarting, blocking the network, clearing data or reinstalling cannot extend that window.
+ * 'commercial' policy (Google Play / App Store builds): nothing new is ever unlocked without a valid
+ * server answer; no provisional window at all.
  */
-export function mergePurchase(prev: Entitlements, p: PlayPurchase, v: Verification, now: number, previous: Entitlements = prev): Entitlements {
+export type PurchasePolicy = 'test' | 'commercial';
+
+export function mergePurchase(prev: Entitlements, p: PlayPurchase, v: Verification, now: number, previous: Entitlements = prev, policy: PurchasePolicy = 'test'): Entitlements {
   const next: Entitlements = { ...prev, premium: { ...prev.premium }, packs: [...prev.packs], provisional: [...prev.provisional], checkedAt: now };
   if (p.purchaseState !== PURCHASED) return next;
   const productId = p.productIds[0];
@@ -45,28 +49,26 @@ export function mergePurchase(prev: Entitlements, p: PlayPurchase, v: Verificati
     else if (isPackId(v.pack) && !next.packs.includes(v.pack)) next.packs.push(v.pack);
     return next;
   }
-  if (v.error !== 'not_configured') {
-    const recent = now - p.purchaseTime < PROVISIONAL_MS;
-    const knownPremium = subs && previous.premium.active && !previous.provisional.includes(productId) && previous.premium.until !== null && previous.premium.until > now;
-    const knownPack = !subs && isPackId(productId) && previous.packs.includes(productId) && !previous.provisional.includes(productId);
-    if (knownPremium) {
-      next.premium = { ...previous.premium };
-      return next;
-    }
-    if (knownPack) {
-      if (!next.packs.includes(productId)) next.packs.push(productId);
-      return next;
-    }
-    if (!recent) return next;
+  const knownPremium = subs && previous.premium.active && !previous.provisional.includes(productId) && previous.premium.until !== null && previous.premium.until > now;
+  const knownPack = !subs && isPackId(productId) && previous.packs.includes(productId) && !previous.provisional.includes(productId);
+  if (knownPremium) {
+    next.premium = { ...previous.premium };
+    return next;
   }
+  if (knownPack) {
+    if (!next.packs.includes(productId)) next.packs.push(productId);
+    return next;
+  }
+  const ends = p.purchaseTime + PROVISIONAL_MS;
+  if (policy === 'commercial' || !(p.purchaseTime <= now + 60_000 && now < ends)) return next;
   if (!next.provisional.includes(productId)) next.provisional.push(productId);
-  if (subs) next.premium = { active: true, plan: previous.premium.plan, until: now + PROVISIONAL_MS, autoRenewing: p.autoRenewing };
+  if (subs) next.premium = { active: true, plan: previous.premium.plan, until: ends, autoRenewing: p.autoRenewing };
   else if (isPackId(productId) && !next.packs.includes(productId)) next.packs.push(productId);
   return next;
 }
 
 /** Full rebuild from the list Google Play returns (active subscriptions + owned products). */
-export function buildEntitlements(purchases: PlayPurchase[], verify: (p: PlayPurchase) => Verification, now: number, previous: Entitlements = defaultEntitlements()): Entitlements {
+export function buildEntitlements(purchases: PlayPurchase[], verify: (p: PlayPurchase) => Verification, now: number, previous: Entitlements = defaultEntitlements(), policy: PurchasePolicy = 'test'): Entitlements {
   const start: Entitlements = { ...defaultEntitlements(), checkedAt: now };
-  return purchases.reduce<Entitlements>((acc, p) => mergePurchase(acc, p, verify(p), now, previous), start);
+  return purchases.reduce<Entitlements>((acc, p) => mergePurchase(acc, p, verify(p), now, previous, policy), start);
 }
