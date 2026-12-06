@@ -19,7 +19,7 @@ A cozy, gamified productivity app. Focus sessions earn virtual coins that you sp
 - **Premium & theme packs (Android)** — Google Play Billing (own native plugin) with server-side verification in the Cloudflare Worker; Premium (£2.99/month, £24.99/year reference) removes ads, adds the Starlight collection and +10% coins per focus session; 4 one-time theme packs (Japanese, London, Christmas, Luxury Coffee); optional rewarded video only, up to 5 a day, never during focus (AdMob with UMP consent).
 - **Android app** — Capacitor build with local notifications (session, break, daily and goal reminders), back button, edge-to-edge, splash, themed icon, share-sheet backups. See [docs/ANDROID.md](docs/ANDROID.md).
 
-**Android test APK (no login):** https://github.com/VitorDutraMelo/focus-coffee/releases/latest/download/focus-coffee.apk — every version tag `vX.Y.Z` publishes a GitHub Release with the APK (see `.github/workflows/android.yml`).
+**Android test APK (no login):** https://github.com/VitorDutraMelo/focus-coffee/releases/latest/download/focus-coffee.apk — publishing a GitHub Release with tag `vX.Y.Z` makes CI build and attach the APK to it (see `.github/workflows/android.yml`).
 
 **App:** served by the Cloudflare Worker `focus-coffee` (Workers Builds deploys every push to `main`).
 

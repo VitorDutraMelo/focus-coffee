@@ -13,16 +13,17 @@
 #   VITE_API_BASE               public address of the Cloudflare Worker that verifies purchases
 # Without them the build uses Google's sample ad ids (test ads only) and grants purchases provisionally.
 #
-# Public download: pushing a tag vX.Y.Z (matching APP_VERSION) also publishes a GitHub Release
-# with the test APK attached, downloadable without login:
-#   git tag v1.2.1 && git push origin v1.2.1
+# Public download: publishing a GitHub Release whose tag is vX.Y.Z (matching APP_VERSION)
+# (GitHub → Releases → Draft a new release → tag v1.2.0 → Publish) builds the app and attaches
+# the test APK to that release, downloadable without login:
 #   https://github.com/VitorDutraMelo/focus-coffee/releases/latest/download/focus-coffee.apk
 name: Android
 
 on:
   push:
     branches: [main]
-    tags: ['v*']
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -39,7 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
-      contents: write # only used by the Release step, which runs for version tags
+      contents: write # only used by the Release step, which runs for published releases
     steps:
       - uses: actions/checkout@v4
 
@@ -111,8 +112,8 @@ jobs:
           path: dist-android/
           retention-days: 30
 
-      - name: Publish GitHub Release with the test APK (version tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Attach the test APK to the published GitHub Release
+        if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -122,17 +123,5 @@ jobs:
           APK="dist-android/focus-coffee-${APP_VERSION}-debug.apk"
           cp "$APK" dist-android/focus-coffee.apk
           (cd dist-android && sha256sum "focus-coffee-${APP_VERSION}-debug.apk" focus-coffee.apk > release-SHA256SUMS.txt)
-          cat > notes.md <<EOF
-          APK de teste do Focus Coffee ${APP_VERSION} para instalar direto no celular Android (8.0 ou mais recente).
-
-          **Baixar:** focus-coffee-${APP_VERSION}-debug.apk (abaixo, em Assets). O arquivo focus-coffee.apk é o mesmo APK com nome fixo, usado pelo link "sempre a versão mais recente".
-
-          Como instalar: abra o APK no celular e permita "Instalar apps desconhecidos" quando o Android pedir.
-
-          Esta é uma versão de teste (id com.focuscoffee.app.debug): anúncios de teste do Google e compras indisponíveis fora da Google Play. Mudanças: veja CHANGELOG.md.
-          EOF
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" dist-android/focus-coffee.apk dist-android/release-SHA256SUMS.txt --clobber
-          else
-            gh release create "$TAG" "$APK" dist-android/focus-coffee.apk dist-android/release-SHA256SUMS.txt --title "Focus Coffee ${APP_VERSION}" --notes-file notes.md --verify-tag --latest
-          fi
+          gh release upload "$TAG" "$APK" dist-android/focus-coffee.apk dist-android/release-SHA256SUMS.txt --clobber
+          echo "Download: https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/focus-coffee-${APP_VERSION}-debug.apk"
