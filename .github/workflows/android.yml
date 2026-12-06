@@ -22,17 +22,36 @@
 # the test APK to that release, downloadable without login:
 #   https://github.com/VitorDutraMelo/focus-coffee/releases/download/vX.Y.Z/focus-coffee-X.Y.Z-debug.apk
 # (releases/latest/download/focus-coffee.apk works only for releases not marked as pre-release)
+# Public downloads repository (VitorDutraMelo/focus-coffee-downloads): with the secret
+# DOWNLOADS_PUBLISH_TOKEN (fine-grained token, access to that repository only, Contents: read and
+# write) the same test APK is also published there, as a release with the same tag. The app's
+# update check reads only that public repository. Without the secret this step is skipped.
+#
+# Emulator smoke test (job "emulator"): runs on manual runs, on published releases and on pushes
+# whose commit message contains [emulator] (it costs ~10 runner minutes).
+#
+# Minutes: documentation-only pushes do not build; a newer push cancels an older running build.
 name: Android
 
 on:
   push:
     branches: [main]
+    paths-ignore: ['docs/**', '**/*.md', 'store/**', 'downloads-repo/**', '.github/ISSUE_TEMPLATE/**', 'LICENSE', 'THIRD_PARTY_NOTICES.md']
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      emulator:
+        description: Run the emulator smoke test
+        type: boolean
+        default: true
 
 permissions:
   contents: read
+
+concurrency:
+  group: android-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 env:
   APP_VERSION: 1.2.1
@@ -54,7 +73,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm test
+      # Lint, type check and unit tests run in ci.yml on every push; a release re-runs the tests.
+      - if: github.event_name == 'release'
+        run: npm test
       - run: npm run build
       - run: npx cap sync android
 
@@ -157,3 +178,64 @@ jobs:
           (cd dist-android && sha256sum "focus-coffee-${APP_VERSION}-debug.apk" focus-coffee.apk > release-SHA256SUMS.txt)
           gh release upload "$TAG" "$APK" dist-android/focus-coffee.apk dist-android/release-SHA256SUMS.txt --clobber
           echo "Download: https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/focus-coffee-${APP_VERSION}-debug.apk"
+
+      - name: Publish the test APK in the public downloads repository
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.DOWNLOADS_PUBLISH_TOKEN }}
+          NOTES: ${{ github.event.release.body }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          set -e
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::DOWNLOADS_PUBLISH_TOKEN is not set: the APK was not published in the downloads repository."
+            exit 0
+          fi
+          REPO=VitorDutraMelo/focus-coffee-downloads
+          TAG="$GITHUB_REF_NAME"
+          APK="dist-android/focus-coffee-${APP_VERSION}-debug.apk"
+          (cd dist-android && sha256sum "focus-coffee-${APP_VERSION}-debug.apk" > "focus-coffee-${APP_VERSION}-SHA256.txt")
+          printf '%s\n' "$NOTES" > "$RUNNER_TEMP/notes.md"
+          FLAGS=""; [ "$PRERELEASE" = "true" ] && FLAGS="--prerelease"
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" "dist-android/focus-coffee-${APP_VERSION}-SHA256.txt" --repo "$REPO" --clobber
+          else
+            gh release create "$TAG" "$APK" "dist-android/focus-coffee-${APP_VERSION}-SHA256.txt" --repo "$REPO" --title "Focus Coffee $TAG" --notes-file "$RUNNER_TEMP/notes.md" $FLAGS
+          fi
+          URL="https://github.com/$REPO/releases/download/$TAG/focus-coffee-${APP_VERSION}-debug.apk"
+          sleep 5
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' -L "$URL")
+          echo "Public download ($CODE): $URL" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$CODE" = "200" ]
+
+  emulator:
+    needs: android
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.emulator) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[emulator]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: focus-coffee-android-${{ env.APP_VERSION }}
+          path: dist-android
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Smoke test on an Android 14 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash scripts/ci/emulator-smoke.sh dist-android/focus-coffee-${{ env.APP_VERSION }}-debug.apk emulator-out
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-smoke-${{ env.APP_VERSION }}
+          path: emulator-out/
+          retention-days: 14
