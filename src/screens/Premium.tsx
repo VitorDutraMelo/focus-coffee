@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { IconCheck, IconCrown } from '../art/icons';
 import { CrownArt } from '../art/illustrations';
 import { CafeScene } from '../art/CafeScene';
-import { PacksList, referencePrice, useStoreMessages, WebOnlyNote } from '../components/PaidContent';
+import { PacksList, referencePrice, WebOnlyNote } from '../components/PaidContent';
 import { Button, Card, PageHeader } from '../components/ui';
 import { isPremium, PREMIUM_ITEMS, REFERENCE_PRICES_GBP } from '../domain/monetization';
 import { useI18n } from '../i18n';
 import { dayPhaseAt } from '../lib/dayPhase';
 import { navigate } from '../lib/router';
 import { sceneProps } from '../lib/scene';
-import { clearStoreMessage, manageSubscription, planOffer, purchase, restore, useStore } from '../monetization/store';
+import { manageSubscription, planOffer, purchase, restore, useStore } from '../monetization/store';
 import { useGame } from '../store/GameProvider';
 import { ItemArt } from '../art/items';
 
@@ -17,17 +17,10 @@ export function Premium() {
   const { state, now } = useGame();
   const { t, locale } = useI18n();
   const store = useStore();
-  const show = useStoreMessages();
   const [plan, setPlan] = useState<'monthly' | 'yearly'>('yearly');
   const [preview, setPreview] = useState<string | null>(null);
   const premium = isPremium(state, now);
   const p = state.entitlements.premium;
-
-  useEffect(() => {
-    if (!store.message) return;
-    show(store.message);
-    clearStoreMessage();
-  }, [store.message, show]);
 
   const offers = { monthly: planOffer(store.products, 'monthly'), yearly: planOffer(store.products, 'yearly') };
   const saving =

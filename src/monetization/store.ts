@@ -16,9 +16,11 @@ export interface StoreState {
   products: Record<string, PlayProduct>;
   busy: string | null;
   message: StoreMessage | null;
+  /** Product of the last successful purchase (with message 'thanks'), for the confirmation pop-up. */
+  purchased: string | null;
 }
 
-let state: StoreState = { native: false, status: 'web', products: {}, busy: null, message: null };
+let state: StoreState = { native: false, status: 'web', products: {}, busy: null, message: null, purchased: null };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<StoreState>) => {
   state = { ...state, ...patch };
@@ -35,7 +37,7 @@ export function useStore(): StoreState {
     () => state,
   );
 }
-export const clearStoreMessage = () => set({ message: null });
+export const clearStoreMessage = () => set({ message: null, purchased: null });
 
 interface Hooks {
   getState: () => GameState | null;
@@ -84,7 +86,8 @@ async function onPurchasesUpdated(e: { responseCode: number; purchases: PlayPurc
     const current = hooks.getState();
     if (!current) continue;
     hooks.apply(mergePurchase(current.entitlements, p, v, Date.now()));
-    set({ busy: null, message: 'valid' in v && !v.valid ? 'error' : 'thanks' });
+    const ok = !('valid' in v && !v.valid);
+    set({ busy: null, message: ok ? 'thanks' : 'error', purchased: ok ? (p.productIds[0] ?? null) : null });
   }
 }
 

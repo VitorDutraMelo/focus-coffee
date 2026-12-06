@@ -1,3 +1,4 @@
+import { markQueuedOnScreen, trackUserModal, usePopupVisible } from '../lib/popups';
 import { AnimatePresence, motion } from 'framer-motion';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { Coin } from '../art/Brand';
@@ -143,14 +144,40 @@ export function Modal({
   title,
   children,
   dismissable = true,
+  queued = false,
 }: {
   open: boolean;
   onClose: () => void;
   title?: string;
   children: ReactNode;
   dismissable?: boolean;
+  /** Shown by the pop-up queue (PopupHost). Any other open dialog makes queued pop-ups wait. */
+  queued?: boolean;
 }) {
   const { t } = useI18n();
+  useEffect(() => {
+    if (!open || queued) return;
+    return trackUserModal();
+  }, [open, queued]);
+  // Queued pop-ups report when they have fully left the screen, so the next one waits.
+  const onScreen = useRef(false);
+  useEffect(() => {
+    if (open && queued && !onScreen.current) {
+      onScreen.current = true;
+      markQueuedOnScreen(1);
+    }
+  }, [open, queued]);
+  useEffect(
+    () => () => {
+      if (onScreen.current) markQueuedOnScreen(-1);
+    },
+    [],
+  );
+  const exited = () => {
+    if (!onScreen.current) return;
+    onScreen.current = false;
+    markQueuedOnScreen(-1);
+  };
   // Back button: close this dialog (or, for a required dialog, just stay on it).
   useEffect(() => {
     if (!open) return;
@@ -163,7 +190,7 @@ export function Modal({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, dismissable, onClose]);
   return (
-    <AnimatePresence>
+    <AnimatePresence onExitComplete={exited}>
       {open && (
         <motion.div
           className="fixed inset-0 z-50 flex items-end justify-center bg-night/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-6"
@@ -244,32 +271,42 @@ interface Toast {
 }
 const ToastContext = createContext<(text: string, opts?: { icon?: ReactNode; tone?: 'default' | 'error' }) => void>(() => undefined);
 
+/** Discreet messages, one at a time (FIFO, identical messages are not repeated). They wait
+ *  while a queued pop-up is on screen so the two never compete. */
+export const TOAST_MS = 2800;
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [queue, setQueue] = useState<Toast[]>([]);
+  const popupVisible = usePopupVisible();
   const push = useCallback((text: string, opts?: { icon?: ReactNode; tone?: 'default' | 'error' }) => {
     const id = Date.now() + Math.random();
-    setToasts((ts) => [...ts.slice(-2), { id, text, ...opts }]);
-    window.setTimeout(() => setToasts((ts) => ts.filter((t) => t.id !== id)), 3200);
+    setQueue((q) => (q.some((x) => x.text === text) ? q : [...q, { id, text, ...opts }].slice(-4)));
   }, []);
+  const head = popupVisible ? undefined : queue[0];
+  useEffect(() => {
+    if (!head) return;
+    const timer = window.setTimeout(() => setQueue((q) => q.filter((x) => x.id !== head.id)), TOAST_MS);
+    return () => window.clearTimeout(timer);
+  }, [head]);
   return (
     <ToastContext.Provider value={push}>
       {children}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] flex flex-col items-center gap-2 p-4 pt-[calc(env(safe-area-inset-top)+12px)]" aria-live="polite">
-        <AnimatePresence>
-          {toasts.map((t) => (
+        <AnimatePresence mode="wait">
+          {head && (
             <motion.div
-              key={t.id}
+              key={head.id}
+              role={head.tone === 'error' ? 'alert' : 'status'}
               initial={{ y: -30, opacity: 0, scale: 0.95 }}
               animate={{ y: 0, opacity: 1, scale: 1 }}
               exit={{ y: -20, opacity: 0 }}
               className={`flex max-w-sm items-center gap-2 rounded-full px-5 py-3 font-display font-medium shadow-card ${
-                t.tone === 'error' ? 'bg-coral text-white' : 'bg-surface text-ink'
+                head.tone === 'error' ? 'bg-coral text-white' : 'bg-surface text-ink'
               }`}
             >
-              {t.icon}
-              {t.text}
+              {head.icon}
+              {head.text}
             </motion.div>
-          ))}
+          )}
         </AnimatePresence>
       </div>
     </ToastContext.Provider>

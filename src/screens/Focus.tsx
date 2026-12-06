@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Coin } from '../art/Brand';
 import { CatInCup, SleepingCat } from '../art/Cat';
 import { FocusClock, IconBack, IconChart, IconPause, IconPlay, IconSound, IconStop } from '../art/icons';
@@ -15,14 +15,14 @@ import { useI18n, type TKey } from '../i18n';
 import { newId } from '../lib/id';
 import { requestNotificationPermission } from '../lib/notify';
 import { navigate } from '../lib/router';
-import { unlockAudio, playChime } from '../lib/sound';
+import { unlockAudio } from '../lib/sound';
 import { useGame } from '../store/GameProvider';
 import { RewardedAdButton } from '../components/RewardedAd';
 
 const KIND_LABEL: Record<TimerKind, TKey> = { focus: 'focus.focusTime', shortBreak: 'focus.shortBreak', longBreak: 'focus.longBreak' };
 
 export function Focus({ taskParam }: { taskParam: string | null }) {
-  const { state, now, act, finishedBreak, clearFinishedBreak } = useGame();
+  const { state, now, act } = useGame();
   const { t, formatDate } = useI18n();
   const toast = useToast();
   const [mode, setMode] = useState<TimerMode>(state.settings.lastMode);
@@ -325,19 +325,6 @@ export function Focus({ taskParam }: { taskParam: string | null }) {
         }}
       />
 
-      <Modal open={!!finishedBreak && !state.pendingReward} onClose={clearFinishedBreak} title={t('focus.breakDoneTitle')}>
-        <p className="mb-5 text-muted">{t('focus.breakDoneText')}</p>
-        <Button
-          size="lg"
-          className="w-full"
-          onClick={() => {
-            clearFinishedBreak();
-            start('focus', minutes);
-          }}
-        >
-          {t('focus.startFocusAgain')}
-        </Button>
-      </Modal>
     </div>
   );
 }
@@ -367,20 +354,14 @@ function Sparkle({ className = '', delay = 0 }: { className?: string; delay?: nu
 }
 
 /** Celebration shown after a focus session completes (also after reopening the app). */
-export function RewardModal({ onBreak }: { onBreak?: (kind: 'shortBreak' | 'longBreak') => void }) {
+export function RewardModal({ open, onBreak }: { open: boolean; onBreak?: (kind: 'shortBreak' | 'longBreak') => void }) {
   const { state, act } = useGame();
   const { t } = useI18n();
-  const reward = state.pendingReward;
-  const played = useRef<string | null>(null);
-  useEffect(() => {
-    if (reward && played.current !== reward.sessionId && state.settings.sound) {
-      played.current = reward.sessionId;
-      window.setTimeout(() => playChime('coin'), 400);
-    }
-  }, [reward, state.settings.sound]);
+  // The pop-up queue (PopupHost) decides when it shows and plays its sound.
+  const reward = open ? state.pendingReward : null;
 
   return (
-    <Modal open={!!reward} onClose={() => act({ type: 'dismissReward' })} dismissable={false}>
+    <Modal queued open={!!reward} onClose={() => act({ type: 'dismissReward' })} dismissable={false}>
       <AnimatePresence>
         {reward && (
           <div className="relative text-center">

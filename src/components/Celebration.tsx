@@ -36,13 +36,13 @@ function content(c: Celebration, t: ReturnType<typeof useI18n>['t']) {
 }
 
 /** Goal and café-stage celebrations, shown after rewards and achievements. */
-export function CelebrationModal() {
+export function CelebrationModal({ open }: { open: boolean }) {
   const { state, act } = useGame();
   const { t } = useI18n();
-  const c = state.pendingReward || state.pendingAchievements.length ? undefined : state.pendingCelebrations[0];
+  const c = open ? state.pendingCelebrations[0] : undefined;
   const info = c ? content(c, t) : null;
   return (
-    <Modal open={!!c} onClose={() => act({ type: 'dismissCelebration' })}>
+    <Modal queued open={!!c} onClose={() => act({ type: 'dismissCelebration' })}>
       {info && (
         <div className="relative text-center">
           <Confetti />

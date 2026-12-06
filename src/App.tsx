@@ -1,25 +1,22 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { AppIcon, Wordmark } from './art/Brand';
-import { AchievementBadge } from './art/illustrations';
 import { BottomNav, SideNav } from './components/Nav';
-import { Button, Modal, ToastProvider } from './components/ui';
+import { Button, ToastProvider } from './components/ui';
 import { detectLocale, I18nProvider, useI18n } from './i18n';
-import { newId } from './lib/id';
 import { registerServiceWorker } from './lib/pwa';
-import { navigate, useLocation } from './lib/router';
-import { unlockAudio } from './lib/sound';
+import { useLocation } from './lib/router';
 import { useApplyTheme } from './lib/theme';
 import { useNativeBridge } from './native/bridge';
 import { useAmbientPreference } from './components/AmbientPanel';
 import { Customize } from './screens/Customize';
-import { Focus, RewardModal } from './screens/Focus';
+import { Focus } from './screens/Focus';
 import { Goals } from './screens/Goals';
 import { Missions } from './screens/Missions';
 import { Stats } from './screens/Stats';
 import { Premium } from './screens/Premium';
 import { useMonetizationBridge } from './monetization/bridge';
-import { CelebrationModal, Confetti } from './components/Celebration';
+import { PopupHost } from './components/PopupHost';
 import { Home } from './screens/Home';
 import { Onboarding } from './screens/Onboarding';
 import { Profile } from './screens/Profile';
@@ -66,7 +63,6 @@ function LocalizedApp() {
 
 function Shell() {
   const { route, params } = useLocation();
-  const { act, state } = useGame();
   return (
     <div className="flex min-h-dvh">
       <SideNav active={route} />
@@ -88,43 +84,11 @@ function Shell() {
         </AnimatePresence>
       </main>
       <BottomNav active={route} />
-      <RewardModal
-        onBreak={(kind) => {
-          unlockAudio();
-          act({ type: 'dismissReward' });
-          act({ type: 'startTimer', id: newId('s'), kind, minutes: kind === 'shortBreak' ? state.settings.timer.shortBreak : state.settings.timer.longBreak, taskId: null, mode: state.settings.lastMode });
-          navigate('focus');
-        }}
-      />
-      <AchievementPopup />
-      <CelebrationModal />
+      <PopupHost />
     </div>
   );
 }
 
-function AchievementPopup() {
-  const { state, act } = useGame();
-  const { t } = useI18n();
-  const id = state.pendingReward ? undefined : state.pendingAchievements[0];
-  return (
-    <Modal open={!!id} onClose={() => act({ type: 'dismissAchievement' })}>
-      {id && (
-        <div className="relative text-center">
-          <Confetti />
-          <p className="font-display text-lg font-semibold text-purple">{t('achievements.unlockedToast')}</p>
-          <motion.div initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 220, damping: 12 }} className="mx-auto my-4 w-fit">
-            <AchievementBadge id={id} unlocked size={128} />
-          </motion.div>
-          <h2 className="font-display text-3xl font-bold">{t(`achievements.${id}.name`)}</h2>
-          <p className="mt-1 text-muted">{t(`achievements.${id}.desc`)}</p>
-          <Button size="lg" className="mt-6 w-full" onClick={() => act({ type: 'dismissAchievement' })}>
-            {t('common.confirm')}
-          </Button>
-        </div>
-      )}
-    </Modal>
-  );
-}
 
 let applyUpdate: (() => void) | null = null;
 const updateListeners = new Set<() => void>();

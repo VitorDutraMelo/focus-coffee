@@ -2,10 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { createInitialState, reduce, type Action, type GameError } from '../domain/game';
 import { endsAt } from '../domain/timer';
 import { reconcileEquipped } from '../domain/monetization';
-import type { GameState, TimerKind } from '../domain/types';
+import type { ActiveTimer, GameState } from '../domain/types';
 import { loadState, requestPersistentStorage, saveState, snapshot, StorageError } from '../storage/db';
 import { detectLocale, translate } from '../i18n';
-import { playChime } from '../lib/sound';
+import { levelFromXp } from '../domain/economy';
+import { feedback } from '../lib/feedback';
+import { pushPopup } from '../lib/popups';
 import { showNotification } from '../lib/notify';
 
 export type Banner = 'saveError' | 'unavailable' | 'conflict' | 'recovered' | null;
@@ -21,18 +23,18 @@ interface GameContextValue {
   replaceState: (next: GameState, reason: 'pre-import' | 'pre-reset' | 'pre-restore') => Promise<void>;
   banner: Banner;
   dismissBanner: () => void;
-  finishedBreak: TimerKind | null;
-  clearFinishedBreak: () => void;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
 const CHANNEL = 'focus-coffee-sync';
+/** A timer end noticed later than this happened while the app was away. */
+const LATE_MS = 10_000;
+const STALE_BREAK_MS = 15 * 60_000;
 
 export function GameProvider({ children, fallback }: { children: ReactNode; fallback: ReactNode }) {
   const [state, setState] = useState<GameState | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [banner, setBanner] = useState<Banner>(null);
-  const [finishedBreak, setFinishedBreak] = useState<TimerKind | null>(null);
 
   const stateRef = useRef<GameState | null>(null);
   const revisionRef = useRef(0);
@@ -76,11 +78,18 @@ export function GameProvider({ children, fallback }: { children: ReactNode; fall
     });
   }, [reload]);
 
-  const onTimerCompleted = useCallback((kind: TimerKind, s: GameState) => {
+  const onTimerCompleted = useCallback((done: ActiveTimer, s: GameState, at: number) => {
+    const kind = done.kind;
     const locale = s.settings.locale;
-    if (s.settings.sound) playChime(s.settings.chime);
-    // With an automatic cycle the next timer is already running: no "break over" dialog.
-    if (kind !== 'focus' && !s.activeTimer) setFinishedBreak(kind);
+    const endedAt = endsAt(done) ?? at;
+    // Ended while the app was closed or hidden: the notification already said so, nothing plays late.
+    const late = at - endedAt > LATE_MS;
+    feedback(kind === 'focus' ? 'focusDone' : 'breakDone', { sound: s.settings.sound, vibrate: s.settings.notify.vibrate, chime: s.settings.chime }, late);
+    // With an automatic cycle the next timer is already running: no "break over" pop-up.
+    // A break that ended long ago isn't announced either.
+    if (kind !== 'focus' && !s.activeTimer && at - endedAt < STALE_BREAK_MS) {
+      pushPopup({ kind: 'breakDone', id: done.id, focusMinutes: done.focusLength ?? 25 });
+    }
     const wanted = kind === 'focus' ? s.settings.notify.session : s.settings.notify.break;
     if (s.settings.notifications && wanted && typeof document !== 'undefined' && document.visibilityState === 'hidden') {
       void showNotification(
@@ -102,7 +111,12 @@ export function GameProvider({ children, fallback }: { children: ReactNode; fall
         setNow(t);
         persist();
         const finished = prev.activeTimer && result.state.activeTimer?.id !== prev.activeTimer.id && action.type === 'tick';
-        if (finished && prev.activeTimer) onTimerCompleted(prev.activeTimer.kind, result.state);
+        if (finished && prev.activeTimer) onTimerCompleted(prev.activeTimer, result.state, t);
+        // A level reached outside a session reward (e.g. a mission's XP) gets its own pop-up.
+        const level = levelFromXp(result.state.xp).level;
+        if (level > levelFromXp(prev.xp).level && result.state.pendingReward?.leveledUpTo !== level) {
+          pushPopup({ kind: 'levelUp', id: String(level), level });
+        }
       }
       return result.error;
     },
@@ -204,10 +218,9 @@ export function GameProvider({ children, fallback }: { children: ReactNode; fall
   }, []);
 
   const dismissBanner = useCallback(() => setBanner(null), []);
-  const clearFinishedBreak = useCallback(() => setFinishedBreak(null), []);
   if (!state) return <>{fallback}</>;
   return (
-    <GameContext.Provider value={{ state, now, act, replaceState, banner, dismissBanner, finishedBreak, clearFinishedBreak }}>
+    <GameContext.Provider value={{ state, now, act, replaceState, banner, dismissBanner }}>
       {children}
     </GameContext.Provider>
   );
