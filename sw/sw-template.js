@@ -65,14 +65,14 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match('./', { ignoreSearch: true })),
+        .catch(() => caches.match('./', { ignoreSearch: true, ignoreVary: true })),
     );
     return;
   }
 
   // Hashed static assets: cache first.
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(
+    caches.match(req, { ignoreSearch: true, ignoreVary: true }).then(
       (hit) =>
         hit ||
         fetch(req).then((res) => {
