@@ -24,9 +24,14 @@ export const CHIME_NOTES: Record<string, { notes: number[]; type: OscillatorType
   soft: { notes: [523.25, 659.25, 783.99], type: 'triangle', gap: 0.24 },
   bright: { notes: [880, 1174.66, 1318.5, 1760], type: 'sine', gap: 0.1 },
   coin: { notes: [1318.5, 1760], type: 'sine', gap: 0.16 },
+  // V1.2.1: end of a break (gentle, descending) and achievements (short rising fanfare).
+  breakEnd: { notes: [783.99, 659.25, 523.25], type: 'triangle', gap: 0.22 },
+  achievement: { notes: [523.25, 659.25, 783.99, 1046.5, 1318.5], type: 'sine', gap: 0.09 },
 };
 
-export function playChime(kind: 'complete' | 'coin' | 'bell' | 'soft' | 'bright' = 'complete'): void {
+export type ChimeKind = 'complete' | 'coin' | 'bell' | 'soft' | 'bright' | 'breakEnd' | 'achievement';
+
+export function playChime(kind: ChimeKind = 'complete'): void {
   const c = getCtx();
   if (!c) return;
   if (c.state === 'suspended') void c.resume().catch(() => undefined);

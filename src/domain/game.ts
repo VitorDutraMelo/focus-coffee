@@ -10,7 +10,7 @@ import { activeMissions, nextCollectible } from './missions';
 import { AD_DAILY_CAP, AD_REWARD_COINS, defaultAds, defaultEntitlements, getPaidItem, hasAccess, isPremium, reconcileEquipped, rewardedLeft, sanitizeEntitlements, sessionCoins } from './monetization';
 import { dayKey } from './stats';
 import { coinsForMinutes, isValidCustomMinutes, levelFromXp, PRESET_MINUTES, xpForMinutes } from './economy';
-import { AUTO_FOCUS_GRACE_MS, CHIMES, DEFAULT_NOTIFY, DEFAULT_TIMER, LIMITS, MODES, nextInCycle, sanitizeNotifyPrefs, sanitizeTimerPrefs } from './timerModes';
+import { AUTO_FOCUS_GRACE_MS, CHIMES, DEFAULT_NOTIFY, DEFAULT_TIMER, isValidTime, LIMITS, MODES, nextInCycle, sanitizeNotifyPrefs, sanitizeTimerPrefs } from './timerModes';
 import { currentStreak } from './stats';
 import { endsAt, createTimer, isFinished, pauseTimer, resumeTimer } from './timer';
 import type {
@@ -34,7 +34,7 @@ export function createInitialState(locale: Locale = 'en-GB', now = Date.now()): 
   return {
     onboarded: false,
     profile: { name: '', cafeName: '', characterId: 'mia', createdAt: now, style: null, pet: defaultPet() },
-    settings: { locale, sound: true, notifications: false, theme: 'system', ambient: 'off', ambientVolume: 0.6, timer: { ...DEFAULT_TIMER }, notify: { ...DEFAULT_NOTIFY }, chime: 'bell', lastMode: 'classic' },
+    settings: { locale, sound: true, notifications: false, theme: 'system', ambient: 'off', ambientVolume: 0.6, timer: { ...DEFAULT_TIMER }, notify: sanitizeNotifyPrefs(DEFAULT_NOTIFY), chime: 'bell', lastMode: 'classic' },
     xp: 0,
     wallet: { balance: 0, totalEarned: 0, totalSpent: 0 },
     transactions: [],
@@ -61,7 +61,12 @@ export interface TaskInput {
   category: TaskCategory;
   priority: TaskPriority;
   dueDate: string | null;
+  /** 'HH:MM' on the due date, or null. Ignored without a date. */
+  dueTime?: string | null;
 }
+
+/** A time only makes sense with a date; invalid values are dropped. */
+const cleanDueTime = (date: string | null | undefined, time: string | null | undefined) => (date && isValidTime(time) ? time : null);
 
 export type Action =
   | { type: 'onboard'; name: string; cafeName: string; characterId: CharacterId; locale: Locale; now: number }
@@ -310,6 +315,7 @@ export function reduce(state: GameState, action: Action): ActionResult {
         category: action.input.category,
         priority: action.input.priority,
         dueDate: action.input.dueDate || null,
+        dueTime: cleanDueTime(action.input.dueDate, action.input.dueTime),
         done: false,
         createdAt: action.now,
         completedAt: null,
@@ -324,7 +330,16 @@ export function reduce(state: GameState, action: Action): ActionResult {
         if (!patch.title) return { state, error: 'invalidTask' };
       }
       if (patch.dueDate === '') patch.dueDate = null;
-      return { state: { ...state, tasks: state.tasks.map((t) => (t.id === action.id ? { ...t, ...patch } : t)) } };
+      return {
+        state: {
+          ...state,
+          tasks: state.tasks.map((t) => {
+            if (t.id !== action.id) return t;
+            const merged = { ...t, ...patch };
+            return { ...merged, dueTime: cleanDueTime(merged.dueDate, merged.dueTime) };
+          }),
+        },
+      };
     }
     case 'toggleTask': {
       // Completing tasks never pays coins in V1 (prevents create/complete farming).

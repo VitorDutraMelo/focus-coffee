@@ -133,7 +133,7 @@ export function Tasks() {
                         {task.dueDate && (
                           <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-display font-medium ${overdue ? 'bg-coral text-white' : 'bg-white/80 text-muted'}`}>
                             <IconCalendar size={12} />
-                            {overdue ? t('tasks.overdue') : t('tasks.due', { date: formatDate(task.dueDate) })}
+                            {overdue ? t('tasks.overdue') : t('tasks.due', { date: task.dueTime ? t('tasks.dueAt', { date: formatDate(task.dueDate), time: task.dueTime }) : formatDate(task.dueDate) })}
                           </span>
                         )}
                         {task.focusMinutes > 0 && (
@@ -232,13 +232,14 @@ function TaskEditor({
   const [category, setCategory] = useState<TaskCategory>(existing?.category ?? defaultCategory);
   const [priority, setPriority] = useState<TaskPriority>(existing?.priority ?? 'medium');
   const [dueDate, setDueDate] = useState(existing?.dueDate ?? '');
+  const [dueTime, setDueTime] = useState(existing?.dueTime ?? '');
 
   return (
     <Modal open={!!task} onClose={onClose} title={existing ? t('tasks.editTitle') : t('tasks.newTitle')}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          onSave({ title, category, priority, dueDate: dueDate || null });
+          onSave({ title, category, priority, dueDate: dueDate || null, dueTime: (dueDate && dueTime) || null });
         }}
         className="grid gap-4"
       >
@@ -285,12 +286,39 @@ function TaskEditor({
               className="h-12 min-w-0 flex-1 rounded-2xl border-2 border-surface bg-surface px-4 font-display shadow-soft outline-none focus:border-blue"
             />
             {dueDate && (
-              <Button variant="white" size="sm" className="h-12" onClick={() => setDueDate('')}>
+              <Button
+                variant="white"
+                size="sm"
+                className="h-12"
+                onClick={() => {
+                  setDueDate('');
+                  setDueTime('');
+                }}
+              >
                 {t('tasks.noDue')}
               </Button>
             )}
           </div>
         </label>
+        {dueDate && (
+          <label className="grid gap-1.5">
+            <span className="font-display text-sm font-medium text-muted">{t('tasks.dueTime')}</span>
+            <div className="flex gap-2">
+              <input
+                type="time"
+                value={dueTime}
+                onChange={(e) => setDueTime(e.target.value)}
+                className="h-12 min-w-0 flex-1 rounded-2xl border-2 border-surface bg-surface px-4 font-display shadow-soft outline-none focus:border-blue"
+              />
+              {dueTime && (
+                <Button variant="white" size="sm" className="h-12" onClick={() => setDueTime('')}>
+                  {t('tasks.noTime')}
+                </Button>
+              )}
+            </div>
+            <span className="text-xs text-muted">{t('tasks.dueTimeHint')}</span>
+          </label>
+        )}
         <div className="mt-2 flex gap-3">
           <Button variant="white" className="flex-1" onClick={onClose}>
             {t('common.cancel')}

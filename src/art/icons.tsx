@@ -126,6 +126,12 @@ export const IconBell = (p: P) => (
     <path d="M10 20.5a2 2 0 0 0 4 0" />
   </Icon>
 );
+export const IconVibrate = (p: P) => (
+  <Icon {...p}>
+    <rect x="8" y="4" width="8" height="16" rx="2" />
+    <path d="M4.5 9v6M19.5 9v6M2 11v2M22 11v2" />
+  </Icon>
+);
 export const IconSound = (p: P) => (
   <Icon {...p}>
     <path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z" />

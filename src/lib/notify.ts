@@ -36,9 +36,10 @@ export async function requestNotificationPermission(): Promise<NotifyPermission>
 }
 
 /** Web only: in the Android app, timer alerts are scheduled as local notifications instead. */
-export async function showNotification(title: string, body: string): Promise<void> {
+export async function showNotification(title: string, body: string, opts: { test?: boolean } = {}): Promise<void> {
   if (isNative() || notificationPermission() !== 'granted') return;
-  const options: NotificationOptions = { body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'focus-coffee-timer' };
+  // One tag: a new timer alert replaces the previous one instead of piling up.
+  const options: NotificationOptions = { body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: opts.test ? 'focus-coffee-test' : 'focus-coffee-timer' };
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     if (reg) {

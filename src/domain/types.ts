@@ -135,6 +135,8 @@ export interface Task {
   priority: TaskPriority;
   /** Local date string YYYY-MM-DD, or null when there is no deadline. */
   dueDate: string | null;
+  /** Optional local time 'HH:MM' on the due date (V1.2.1): enables a reminder. Only kept with a date. */
+  dueTime?: string | null;
   done: boolean;
   createdAt: number;
   completedAt: number | null;

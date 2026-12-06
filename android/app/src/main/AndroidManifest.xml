@@ -42,4 +42,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Optional haptic feedback (normal permission: never asked at runtime). -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

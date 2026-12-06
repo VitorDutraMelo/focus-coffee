@@ -8,7 +8,7 @@ import { handleBack } from '../lib/backStack';
 import { registerFileSaver } from '../lib/fileExport';
 import { setNativePermissionBridge } from '../lib/notify';
 import { parseHash, navigate } from '../lib/router';
-import { nativePermission, requestNativePermission } from './notifications';
+import { invalidateNotificationPlan, nativePermission, requestNativePermission } from './notifications';
 
 let active = true;
 const activeListeners = new Set<(a: boolean) => void>();
@@ -36,10 +36,18 @@ export async function initNative(): Promise<void> {
     else navigate('home');
   });
 
-  await App.addListener('appStateChange', ({ isActive }) => {
+  const setActive = (isActive: boolean) => {
+    if (isActive === active) return;
     active = isActive;
+    // Back in the foreground: rebuild the plan even if it looks unchanged (Android may
+    // have dropped alarms, e.g. after the user changed permissions or battery settings).
+    if (isActive) invalidateNotificationPlan();
     activeListeners.forEach((l) => l(isActive));
-  });
+  };
+  await App.addListener('appStateChange', ({ isActive }) => setActive(isActive));
+  // The page's visibility changes slightly earlier than the app state when leaving the app,
+  // which gives the timer alert more time to be scheduled before Android pauses the WebView.
+  document.addEventListener('visibilitychange', () => setActive(document.visibilityState === 'visible'));
 }
 
 export function hideSplash(): void {
@@ -51,4 +59,4 @@ export function setBarsForSurface(darkSurface: boolean): void {
   void SystemBars.setStyle({ style: darkSurface ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => undefined);
 }
 
-export { exactAlarmStatus, openExactAlarmSettings, syncNotifications } from './notifications';
+export { exactAlarmStatus, lastSyncResult, openExactAlarmSettings, scheduleTestNotification, syncNotifications } from './notifications';

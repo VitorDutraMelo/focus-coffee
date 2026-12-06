@@ -68,6 +68,7 @@ export function validateState(s: unknown): void {
     req(PRIORITIES.includes(t.priority as string), 'tasks[].priority');
     req(isBool(t.done) && isNum(t.createdAt), 'tasks[]');
     req(t.dueDate === null || t.dueDate === undefined || (isStr(t.dueDate) && /^\d{4}-\d{2}-\d{2}$/.test(t.dueDate)), 'tasks[].dueDate');
+    req(t.dueTime === null || t.dueTime === undefined || isStr(t.dueTime), 'tasks[].dueTime');
   }
 
   req(Array.isArray(st.sessions), 'sessions');

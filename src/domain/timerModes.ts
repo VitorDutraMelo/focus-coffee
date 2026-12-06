@@ -25,13 +25,27 @@ export interface NotifyPrefs {
   daily: string | null;
   /** Evening nudge when today's goal isn't met yet. */
   goal: boolean;
+  /** V1.2.1: reminders for tasks that have a date and a time. */
+  tasks: boolean;
+  /** V1.2.1: vibration for in-app feedback and timer notifications. */
+  vibrate: boolean;
+  /** V1.2.1: quiet hours silence non-essential reminders (daily and goal), never timer alerts or task times. */
+  quiet: QuietHours;
+}
+
+export interface QuietHours {
+  enabled: boolean;
+  /** 'HH:MM' local time. The window may cross midnight (22:00 → 08:00). */
+  start: string;
+  end: string;
 }
 
 export type ChimeId = 'bell' | 'soft' | 'bright';
 export const CHIMES: ChimeId[] = ['bell', 'soft', 'bright'];
 
 export const DEFAULT_TIMER: TimerPrefs = { pomodoroFocus: 25, shortBreak: 5, longBreak: 15, longEvery: 4, deepMinutes: 90, autoBreak: false, autoFocus: false };
-export const DEFAULT_NOTIFY: NotifyPrefs = { session: true, break: true, daily: null, goal: false };
+export const DEFAULT_QUIET: QuietHours = { enabled: false, start: '22:00', end: '08:00' };
+export const DEFAULT_NOTIFY: NotifyPrefs = { session: true, break: true, daily: null, goal: false, tasks: true, vibrate: true, quiet: { ...DEFAULT_QUIET } };
 
 export const LIMITS = {
   focus: [5, 180],
@@ -67,7 +81,34 @@ export function isValidTime(s: unknown): s is string {
 
 export function sanitizeNotifyPrefs(p: Partial<NotifyPrefs> | undefined): NotifyPrefs {
   const x = { ...DEFAULT_NOTIFY, ...(p ?? {}) };
-  return { session: !!x.session, break: !!x.break, daily: isValidTime(x.daily) ? x.daily : null, goal: !!x.goal };
+  const q = { ...DEFAULT_QUIET, ...(x.quiet && typeof x.quiet === 'object' ? x.quiet : {}) };
+  return {
+    session: !!x.session,
+    break: !!x.break,
+    daily: isValidTime(x.daily) ? x.daily : null,
+    goal: !!x.goal,
+    tasks: !!x.tasks,
+    vibrate: !!x.vibrate,
+    quiet: {
+      enabled: !!q.enabled,
+      start: isValidTime(q.start) ? q.start : DEFAULT_QUIET.start,
+      end: isValidTime(q.end) ? q.end : DEFAULT_QUIET.end,
+    },
+  };
+}
+
+const toMinutes = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+};
+
+/** True when a local time of day (minutes since midnight) falls inside the quiet window. */
+export function inQuietHours(minuteOfDay: number, q: QuietHours): boolean {
+  if (!q.enabled) return false;
+  const a = toMinutes(q.start);
+  const b = toMinutes(q.end);
+  if (a === b) return false;
+  return a < b ? minuteOfDay >= a && minuteOfDay < b : minuteOfDay >= a || minuteOfDay < b;
 }
 
 /** Focus length for a mode (classic/custom use the length the user picked). */

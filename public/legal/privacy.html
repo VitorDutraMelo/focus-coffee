@@ -25,13 +25,14 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid rgb(127 
 <h2>Backups</h2>
 <p>Você pode exportar um arquivo de backup (JSON) em Configurações. O arquivo é criado no seu aparelho e vai apenas para onde você escolher. Compras não vão no backup: elas são restauradas pela sua conta Google Play em Configurações → Restaurar compras.</p>
 <h2>Notificações</h2>
-<p>Os avisos do timer, o lembrete diário e o lembrete de meta são notificações <em>locais</em>, agendadas no próprio aparelho. Nenhum servidor de push é usado.</p>
+<p>Os avisos do timer, o lembrete diário, o lembrete de meta e os lembretes de tarefas com horário são notificações <em>locais</em>, agendadas no próprio aparelho. Nenhum servidor de push é usado e o título das tarefas não sai do aparelho.</p>
 <h2>Permissões no Android</h2>
 <table><tr><th>Permissão</th><th>Motivo</th></tr>
 <tr><td>Notificações (POST_NOTIFICATIONS)</td><td>Mostrar os lembretes que você ativou. Pedida só quando você os ativa.</td></tr>
 <tr><td>Alarmes e lembretes (SCHEDULE_EXACT_ALARM)</td><td>Fazer os avisos do timer chegarem na hora certa. Opcional.</td></tr>
 <tr><td>Executar ao iniciar (RECEIVE_BOOT_COMPLETED)</td><td>Restaurar os lembretes agendados depois que o celular reinicia.</td></tr>
 <tr><td>Manter ativo (WAKE_LOCK)</td><td>Entregar um lembrete agendado com o celular em repouso.</td></tr>
+<tr><td>Vibração (VIBRATE)</td><td>Vibrar ao fim de sessões e pausas, em recompensas e conquistas, se você deixar a vibração ligada. Não pede autorização.</td></tr>
 <tr><td>Internet e estado da rede</td><td>Carregar anúncios e verificar compras.</td></tr>
 <tr><td>Faturamento da Google Play (BILLING)</td><td>Fazer compras e restaurá-las.</td></tr>
 <tr><td>ID de publicidade (AD_ID)</td><td>Usado pelo AdMob para anúncios, conforme acima.</td></tr></table>
@@ -56,13 +57,14 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid rgb(127 
 <h2>Backups</h2>
 <p>You can export a backup file (JSON) from Settings. The file is created on your device and goes only where you choose. Purchases are not part of a backup: they are restored from your Google Play account in Settings → Restore purchases.</p>
 <h2>Notifications</h2>
-<p>Timer, daily and goal reminders are <em>local</em> notifications scheduled on your device. No push service is involved.</p>
+<p>Timer alerts, daily, goal and timed task reminders are <em>local</em> notifications scheduled on your device. No push service is involved and task titles never leave the device.</p>
 <h2>Android permissions</h2>
 <table><tr><th>Permission</th><th>Why</th></tr>
 <tr><td>Notifications (POST_NOTIFICATIONS)</td><td>Show the reminders you turned on. Asked only when you enable them.</td></tr>
 <tr><td>Alarms &amp; reminders (SCHEDULE_EXACT_ALARM)</td><td>Make timer alerts arrive on time. Optional.</td></tr>
 <tr><td>Run at start-up (RECEIVE_BOOT_COMPLETED)</td><td>Restore your scheduled reminders after the phone restarts.</td></tr>
 <tr><td>Wake lock</td><td>Deliver a scheduled reminder while the phone is idle.</td></tr>
+<tr><td>Vibration (VIBRATE)</td><td>Vibrate when sessions and breaks end, for rewards and achievements, if vibration is on. Never asked at runtime.</td></tr>
 <tr><td>Internet and network state</td><td>Load ads and verify purchases.</td></tr>
 <tr><td>Google Play billing (BILLING)</td><td>Make and restore purchases.</td></tr>
 <tr><td>Advertising ID (AD_ID)</td><td>Used by AdMob for ads, as above.</td></tr></table>

@@ -1,21 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { Avatar } from '../art/Barista';
-import { IconBack, IconCheck, IconCrown, IconDownload, IconGlobe, IconRefresh, IconSound, IconUpload, IconBell } from '../art/icons';
+import { IconBack, IconCheck, IconCrown, IconDownload, IconGlobe, IconRefresh, IconSound, IconUpload, IconBell, IconVibrate } from '../art/icons';
 import { isPremium } from '../domain/monetization';
 import { privacyOptionsRequired, showPrivacyOptions } from '../monetization/ads';
 import { restore } from '../monetization/store';
 import { AppIcon } from '../art/Brand';
 import { Button, Card, ConfirmModal, Modal, Toggle, ToggleRow, useToast } from '../components/ui';
 import { createInitialState } from '../domain/game';
-import { CHIMES, LIMITS, type TimerPrefs } from '../domain/timerModes';
+import { CHIMES, inQuietHours, LIMITS, type TimerPrefs } from '../domain/timerModes';
 import { isNative } from '../lib/platform';
 import type { CharacterId, GameState, ThemePref } from '../domain/types';
 import { AmbientPanel } from '../components/AmbientPanel';
 import { LOCALES, useI18n } from '../i18n';
-import { notificationPermission, requestNotificationPermission } from '../lib/notify';
+import { notificationPermission, requestNotificationPermission, showNotification } from '../lib/notify';
+import { feedback } from '../lib/feedback';
+import { deviceStatus, openAppSettings, openNotificationSettings, type DeviceStatus } from '../lib/device';
 import { useInstallPrompt } from '../lib/pwa';
 import { navigate } from '../lib/router';
 import { playChime, unlockAudio } from '../lib/sound';
+
+/** Vibration exists in the Android app and in browsers that support it (not desktop/iOS Safari). */
+const canVibrate = () => isNative() || (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' && 'ontouchstart' in window);
 import { backupFileName, ImportError, inspectBackup, serializeBackup, type ParsedBackup } from '../storage/backup';
 import { listSnapshotInfo, readSnapshot, snapshot, type SnapshotInfo } from '../storage/db';
 import { lastBackupAt, markBackupDone, saveTextFile } from '../lib/fileExport';
@@ -102,6 +107,21 @@ export function Settings({ section }: { section?: string | null }) {
   const setTimer = (patch: Partial<TimerPrefs>) => act({ type: 'updateSettings', patch: { timer: { ...tp, ...patch } } });
   const np = state.settings.notify;
   const setNotify = (patch: Partial<typeof np>) => act({ type: 'updateSettings', patch: { notify: { ...np, ...patch } } });
+
+  const testNotification = async () => {
+    unlockAudio();
+    if (isNative()) {
+      const m = await import('../native/notifications');
+      const r = await m.scheduleTestNotification(state.settings.locale, np.vibrate);
+      if (r === 'scheduled') toast(t('settings.testScheduled'), { icon: <IconBell size={18} /> });
+      else toast(t(r === 'denied' ? 'settings.testDenied' : 'settings.testError'), { tone: 'error' });
+      return;
+    }
+    const perm = await requestNotificationPermission();
+    if (perm !== 'granted') return toast(t(perm === 'unsupported' ? 'settings.notificationsUnsupported' : 'settings.testDenied'), { tone: 'error' });
+    await showNotification(t('notifications.testTitle'), t('notifications.testBody'), { test: true });
+    toast(t('settings.testShown'), { icon: <IconBell size={18} /> });
+  };
 
   const toggleNotifications = async (on: boolean) => {
     setNotifyMsg(null);
@@ -198,13 +218,18 @@ export function Settings({ section }: { section?: string | null }) {
                 className="mr-2 text-sm font-semibold text-blue"
                 onClick={() => {
                   unlockAudio();
-                  playChime(state.settings.chime);
+                  feedback('test', { sound: true, vibrate: np.vibrate, chime: state.settings.chime });
                 }}
               >
                 {t('settings.testSound')}
               </button>
               <Toggle checked={state.settings.sound} onChange={(v) => act({ type: 'updateSettings', patch: { sound: v } })} label={t('settings.sound')} />
             </Row>
+            {canVibrate() && (
+              <Row icon={<IconVibrate />} title={t('settings.vibration')} hint={t('settings.vibrationHint')}>
+                <Toggle checked={np.vibrate} onChange={(v) => setNotify({ vibrate: v })} label={t('settings.vibration')} />
+              </Row>
+            )}
             <Row icon={<IconBell />} title={t('settings.notifications')} hint={notifyMsg ?? t('settings.notificationsHint')}>
               <Toggle
                 checked={state.settings.notifications && (isNative() || notificationPermission() === 'granted')}
@@ -214,8 +239,16 @@ export function Settings({ section }: { section?: string | null }) {
             </Row>
             {state.settings.notifications && (
               <div className="grid gap-3 p-4 pl-[4.25rem]">
+                <NotifyStatusHint />
                 <ToggleRow checked={np.session} onChange={(v) => setNotify({ session: v })} label={t('settings.notifySession')} />
                 <ToggleRow checked={np.break} onChange={(v) => setNotify({ break: v })} label={t('settings.notifyBreak')} />
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="font-display font-semibold">{t('settings.notifyTasks')}</div>
+                    <div className="text-sm text-muted">{t('settings.notifyTasksHint')}</div>
+                  </div>
+                  <Toggle checked={np.tasks} onChange={(v) => setNotify({ tasks: v })} label={t('settings.notifyTasks')} />
+                </div>
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <div className="font-display font-semibold">{t('settings.notifyDaily')}</div>
@@ -229,6 +262,9 @@ export function Settings({ section }: { section?: string | null }) {
                     className="h-10 rounded-full bg-cream px-3 font-display outline-none"
                   />
                 </div>
+                {np.daily && inQuietHours(Number(np.daily.slice(0, 2)) * 60 + Number(np.daily.slice(3)), np.quiet) && (
+                  <p className="rounded-2xl bg-butter p-3 text-xs text-ink">{t('settings.dailyInQuiet')}</p>
+                )}
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <div className="font-display font-semibold">{t('settings.notifyGoal')}</div>
@@ -236,7 +272,41 @@ export function Settings({ section }: { section?: string | null }) {
                   </div>
                   <Toggle checked={np.goal} onChange={(v) => setNotify({ goal: v })} label={t('settings.notifyGoal')} />
                 </div>
+                <div className="grid gap-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <div className="font-display font-semibold">{t('settings.quietHours')}</div>
+                      <div className="text-sm text-muted">{t('settings.quietHoursHint')}</div>
+                    </div>
+                    <Toggle checked={np.quiet.enabled} onChange={(v) => setNotify({ quiet: { ...np.quiet, enabled: v } })} label={t('settings.quietHours')} />
+                  </div>
+                  {np.quiet.enabled && (
+                    <div className="grid grid-cols-[auto_auto] items-center justify-start gap-2 text-sm">
+                      <span className="text-muted">{t('settings.quietFrom')}</span>
+                      <input
+                        type="time"
+                        value={np.quiet.start}
+                        onChange={(e) => e.target.value && setNotify({ quiet: { ...np.quiet, start: e.target.value } })}
+                        aria-label={`${t('settings.quietHours')} ${t('settings.quietFrom')}`}
+                        className="h-10 rounded-full bg-cream px-3 font-display outline-none"
+                      />
+                      <span className="text-muted">{t('settings.quietTo')}</span>
+                      <input
+                        type="time"
+                        value={np.quiet.end}
+                        onChange={(e) => e.target.value && setNotify({ quiet: { ...np.quiet, end: e.target.value } })}
+                        aria-label={`${t('settings.quietHours')} ${t('settings.quietTo')}`}
+                        className="h-10 rounded-full bg-cream px-3 font-display outline-none"
+                      />
+                    </div>
+                  )}
+                </div>
+                <Button size="sm" variant="white" className="justify-self-start" onClick={() => void testNotification()}>
+                  <IconBell size={18} />
+                  {t('settings.testNotification')}
+                </Button>
                 {!isNative() && <p className="rounded-2xl bg-butter p-3 text-xs text-ink">{t('settings.notifyNativeOnly')}</p>}
+                {isNative() && <p className="text-xs text-muted">{t('settings.notifyHowItWorks')}</p>}
                 <ExactAlarmHint />
               </div>
             )}
@@ -566,6 +636,34 @@ function ExactAlarmHint() {
       </div>
       <Button size="sm" variant="white" onClick={() => void import('../native/notifications').then((m) => m.openExactAlarmSettings())}>
         {t('notifications.exactAllow')}
+      </Button>
+    </div>
+  );
+}
+
+/** Android only: notifications blocked in system settings, or battery use restricted. */
+function NotifyStatusHint() {
+  const { t } = useI18n();
+  const [st, setSt] = useState<DeviceStatus | null>(null);
+  useEffect(() => {
+    if (!isNative()) return;
+    let live = true;
+    const check = () => void deviceStatus(0).then((s) => live && setSt(s));
+    check();
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      live = false;
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, []);
+  if (!st) return null;
+  const blocked = st.notificationsEnabled === false;
+  if (!blocked && !st.backgroundRestricted) return null;
+  return (
+    <div role="alert" className="flex items-center justify-between gap-3 rounded-2xl bg-butter p-3 text-ink">
+      <div className="min-w-0 text-xs">{blocked ? t('settings.notifyBlocked') : t('settings.batteryRestricted')}</div>
+      <Button size="sm" variant="white" onClick={() => void (blocked ? openNotificationSettings() : openAppSettings())}>
+        {t('settings.openSettings')}
       </Button>
     </div>
   );

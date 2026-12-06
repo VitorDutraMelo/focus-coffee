@@ -4,6 +4,7 @@
 // Migrations run in order on load and on backup import, and the pre-migration data
 // is kept as a snapshot (see db.ts), so updates never wipe existing progress.
 
+import { isValidTime } from '../domain/timerModes';
 import { createInitialState, sanitizeSettings } from '../domain/game';
 import { STARTER_EQUIPPED, STARTER_OWNED, getItem } from '../domain/catalog';
 import { defaultPet, isValidPet, isValidStyle } from '../domain/customize';
@@ -104,6 +105,9 @@ export function normalizeState(raw: Record<string, unknown>): GameState {
   s.cafe = { owned: [...owned], equipped };
   s.achievements = { ...(s.achievements ?? {}) };
   s.pendingAchievements = [...(s.pendingAchievements ?? [])];
-  s.tasks = (s.tasks ?? []).map((t) => ({ ...t, focusMinutes: t.focusMinutes ?? 0, completedAt: t.completedAt ?? null, dueDate: t.dueDate ?? null }));
+  s.tasks = (s.tasks ?? []).map((t) => {
+    const dueDate = t.dueDate ?? null;
+    return { ...t, focusMinutes: t.focusMinutes ?? 0, completedAt: t.completedAt ?? null, dueDate, dueTime: dueDate && isValidTime(t.dueTime) ? t.dueTime : null };
+  });
   return s;
 }
