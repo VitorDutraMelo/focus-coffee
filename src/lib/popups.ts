@@ -7,7 +7,9 @@ import { useSyncExternalStore } from 'react';
 export type LocalPopup =
   | { kind: 'breakDone'; id: string; focusMinutes: number }
   | { kind: 'levelUp'; id: string; level: number }
-  | { kind: 'purchase'; id: string; product: string };
+  | { kind: 'purchase'; id: string; product: string }
+  | { kind: 'subscriptionExpired'; id: string }
+  | { kind: 'update'; id: string; update: import('../update/checker').AvailableUpdate };
 
 export type StatePopup = { kind: 'reward' } | { kind: 'achievement' } | { kind: 'celebration' };
 export type Popup = StatePopup | LocalPopup;
@@ -16,7 +18,9 @@ export type PopupKind = Popup['kind'];
 /** Display order: a purchase answers what the user just did; then the session reward
  *  (which already includes any level-up), achievements, goal/stage celebrations, a level-up
  *  earned elsewhere (missions) and finally "break over". */
-export const POPUP_ORDER: PopupKind[] = ['purchase', 'reward', 'achievement', 'celebration', 'levelUp', 'breakDone'];
+export const POPUP_ORDER: PopupKind[] = ['purchase', 'reward', 'achievement', 'celebration', 'levelUp', 'breakDone', 'subscriptionExpired', 'update'];
+/** Never shown while a focus session runs (or is paused): they wait until it ends. */
+export const DEFERRED_DURING_FOCUS: PopupKind[] = ['levelUp', 'subscriptionExpired', 'update'];
 export const MAX_LOCAL_POPUPS = 6;
 /** Pause after a pop-up has fully left the screen before the next one arrives. */
 export const POPUP_GAP_MS = 150;
@@ -30,12 +34,15 @@ export interface PopupCandidates {
   local: LocalPopup[];
   /** A dialog the user opened is on screen. */
   userModalOpen: boolean;
+  /** A focus session is running or paused. */
+  focusing?: boolean;
 }
 
 /** Pure choice of the single pop-up to show now (unit-tested). */
 export function nextPopup(c: PopupCandidates): Popup | null {
   if (c.userModalOpen) return null;
   for (const kind of POPUP_ORDER) {
+    if (c.focusing && DEFERRED_DURING_FOCUS.includes(kind)) continue;
     if (kind === 'reward' || kind === 'achievement' || kind === 'celebration') {
       if (c[kind]) return { kind };
       continue;

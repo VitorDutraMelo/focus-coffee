@@ -16,6 +16,7 @@ import { newId } from '../lib/id';
 import { requestNotificationPermission } from '../lib/notify';
 import { navigate } from '../lib/router';
 import { unlockAudio } from '../lib/sound';
+import { feedback } from '../lib/feedback';
 import { useGame } from '../store/GameProvider';
 import { RewardedAdButton } from '../components/RewardedAd';
 
@@ -46,6 +47,7 @@ export function Focus({ taskParam }: { taskParam: string | null }) {
     if (state.settings.notifications) void requestNotificationPermission();
     const err = act({ type: 'startTimer', id: newId('s'), kind, minutes: mins, taskId: kind === 'focus' ? taskId || null : null, mode });
     if (err) toast(t(err === 'timerRunning' ? 'focus.timerRunning' : 'focus.invalidDuration'), { tone: 'error' });
+    else if (kind === 'focus') feedback('start', { sound: state.settings.sound, vibrate: state.settings.notify.vibrate, chime: state.settings.chime });
   };
 
   const remaining = timer ? remainingMs(timer, now) : minutes * 60_000;

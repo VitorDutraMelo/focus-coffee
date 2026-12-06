@@ -98,7 +98,9 @@ registerServiceWorker((apply) => {
 });
 
 function StorageBanner() {
-  const { banner, dismissBanner } = useGame();
+  const { banner, dismissBanner, state } = useGame();
+  // Never during a focus session: reloading is safe (the timer is kept by timestamps) but it interrupts.
+  const focusing = state.activeTimer?.kind === 'focus';
   const { t } = useI18n();
   const [hasUpdate, setHasUpdate] = useState(!!applyUpdate);
   useEffect(() => {
@@ -126,7 +128,7 @@ function StorageBanner() {
             </button>
           </motion.div>
         )}
-        {hasUpdate && (
+        {hasUpdate && !focusing && (
           <motion.div
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}

@@ -82,6 +82,25 @@ public class DevicePlugin extends Plugin {
         start(ctx, i, call);
     }
 
+    /** Official addresses only (mirrors src/update/official.ts). Opens the system browser; installs nothing. */
+    private static final java.util.Set<String> ALLOWED_HOSTS = new java.util.HashSet<>(java.util.Arrays.asList(
+        "github.com", "focus-coffee.vitordutra1125.workers.dev", "play.google.com"));
+
+    @PluginMethod
+    public void openUrl(PluginCall call) {
+        String url = call.getString("url", "");
+        Uri uri = Uri.parse(url);
+        if (!"https".equals(uri.getScheme()) || uri.getHost() == null || !ALLOWED_HOSTS.contains(uri.getHost())
+                || uri.getUserInfo() != null || uri.getPort() != -1) {
+            call.reject("not_allowed");
+            return;
+        }
+        Intent i = new Intent(Intent.ACTION_VIEW, uri)
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        start(getContext(), i, call);
+    }
+
     @PluginMethod
     public void openAppSettings(PluginCall call) {
         Context ctx = getContext();

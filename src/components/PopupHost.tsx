@@ -20,10 +20,16 @@ import { RewardModal } from '../screens/Focus';
 import { useGame } from '../store/GameProvider';
 import { useStoreMessages } from './PaidContent';
 import { CelebrationModal, Confetti } from './Celebration';
-import { Coin } from '../art/Brand';
+import { AppIcon, Coin } from '../art/Brand';
+import { distribution } from '../lib/distribution';
+import { APP_VERSION } from '../lib/version';
+import { openOfficialUrl } from '../lib/device';
+import { checkForUpdate, loadUpdatePrefs, saveUpdatePrefs, shouldAutoCheck, shouldOffer } from '../update/checker';
+import { unlockedItemIds } from '../domain/unlocks';
 import { Button, Modal, useToast } from './ui';
 
 const SOUND_FOR: Partial<Record<Popup['kind'], FeedbackEvent>> = {
+  // 'celebration' becomes 'evolution' for a new café stage (see below).
   reward: 'reward',
   achievement: 'achievement',
   celebration: 'celebration',
@@ -58,13 +64,15 @@ export function PopupHost() {
     celebration: state.pendingCelebrations.length > 0,
     local,
     userModalOpen,
+    focusing: state.activeTimer?.kind === 'focus',
   });
   const shown = useSequencedPopup(target);
   const shownKey = popupKey(shown);
 
   useEffect(() => {
     setPopupVisible(shown !== null);
-    const ev = shown ? SOUND_FOR[shown.kind] : undefined;
+    let ev = shown ? SOUND_FOR[shown.kind] : undefined;
+    if (shown?.kind === 'celebration' && state.pendingCelebrations[0]?.type === 'stage') ev = 'evolution';
     if (!ev) return;
     const { sound, notify, chime } = state.settings;
     const timer = window.setTimeout(() => feedback(ev, { sound, vibrate: notify.vibrate, chime }), ev === 'reward' ? 400 : 150);
@@ -91,8 +99,12 @@ export function PopupHost() {
       <BreakDonePopup popup={localShown?.kind === 'breakDone' ? localShown : null} />
       <LevelUpPopup popup={localShown?.kind === 'levelUp' ? localShown : null} />
       <PurchasePopup popup={localShown?.kind === 'purchase' ? localShown : null} />
+      <SubscriptionExpiredPopup popup={localShown?.kind === 'subscriptionExpired' ? localShown : null} />
+      <UpdatePopup popup={localShown?.kind === 'update' ? localShown : null} />
       <StoreMessages />
       <MissionWatcher />
+      <ItemUnlockWatcher />
+      <AutoUpdateCheck />
     </>
   );
 }
@@ -256,5 +268,136 @@ function MissionWatcher() {
     // Only when the set of completed missions changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doneKeys]);
+  return null;
+}
+
+function SubscriptionExpiredPopup({ popup }: { popup: Of<'subscriptionExpired'> | null }) {
+  const { t } = useI18n();
+  const close = () => popup && dismissPopup(popup);
+  return (
+    <Modal queued open={!!popup} onClose={close}>
+      {popup && (
+        <div className="text-center">
+          <div className="mx-auto my-3 w-fit opacity-80">
+            <CrownArt size={96} />
+          </div>
+          <h2 className="font-display text-2xl font-bold">{t('popups.expiredTitle')}</h2>
+          <p className="mt-1 text-muted">{t('popups.expiredText')}</p>
+          <Button
+            size="lg"
+            className="mt-6 w-full"
+            onClick={() => {
+              close();
+              navigate('premium');
+            }}
+          >
+            {t('popups.seePremium')}
+          </Button>
+          <Button variant="white" className="mt-3 w-full" onClick={close}>
+            {t('common.close')}
+          </Button>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+function UpdatePopup({ popup }: { popup: Of<'update'> | null }) {
+  const { t } = useI18n();
+  const toast = useToast();
+  const later = () => {
+    if (!popup) return;
+    saveUpdatePrefs({ ...loadUpdatePrefs(), dismissed: popup.update.version });
+    dismissPopup(popup);
+  };
+  return (
+    <Modal queued open={!!popup} onClose={later} title={t('update.title')}>
+      {popup && (
+        <div>
+          <div className="flex items-center gap-4">
+            <AppIcon size={64} />
+            <div className="grid gap-1 text-sm">
+              <div>
+                {t('update.current')}: <b className="font-display">{APP_VERSION}</b>
+              </div>
+              <div className="flex items-center gap-2">
+                {t('update.new')}: <b className="font-display">{popup.update.version}</b>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold text-white ${popup.update.beta ? 'bg-purple' : 'bg-green-dark'}`}>
+                  {popup.update.beta ? t('update.beta') : t('update.stable')}
+                </span>
+              </div>
+            </div>
+          </div>
+          {popup.update.notes && (
+            <div className="mt-4 max-h-48 overflow-y-auto whitespace-pre-line rounded-2xl bg-surface p-3 text-sm text-ink shadow-soft">{popup.update.notes}</div>
+          )}
+          <p className="mt-3 text-xs text-muted">{t('update.howTo')}</p>
+          <Button
+            size="lg"
+            className="mt-5 w-full"
+            onClick={() => {
+              void openOfficialUrl(popup.update.apkUrl).then((ok) => !ok && toast(t('update.openFailed'), { tone: 'error' }));
+              dismissPopup(popup);
+            }}
+          >
+            {t('update.now')}
+          </Button>
+          <Button variant="white" className="mt-3 w-full" onClick={later}>
+            {t('update.later')}
+          </Button>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+/** Test APKs only: looks for a newer version now and then (never blocks or forces anything). */
+function AutoUpdateCheck() {
+  const { state } = useGame();
+  const locale = state.settings.locale;
+  useEffect(() => {
+    let live = true;
+    const run = async () => {
+      const d = await distribution();
+      if (d.channel !== 'github-beta' || !navigator.onLine) return;
+      const prefs = loadUpdatePrefs();
+      const now = Date.now();
+      if (!shouldAutoCheck(prefs, now)) return;
+      saveUpdatePrefs({ ...prefs, lastCheck: now });
+      const r = await checkForUpdate(d.version, { acceptBeta: true, locale });
+      if (live && r.status === 'update' && shouldOffer(r.update, loadUpdatePrefs())) pushPopup({ kind: 'update', id: r.update.version, update: r.update });
+    };
+    const timer = window.setTimeout(() => void run(), 8000);
+    const onVisible = () => document.visibilityState === 'visible' && void run();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [locale]);
+  return null;
+}
+
+/** "New item in the shop" when a level, café stage or achievement unlocks items (not on start-up). */
+function ItemUnlockWatcher() {
+  const { state } = useGame();
+  const { t } = useI18n();
+  const toast = useToast();
+  const ids = unlockedItemIds(state);
+  const key = ids.join('|');
+  const seen = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (seen.current === null) {
+      seen.current = new Set(ids);
+      return;
+    }
+    const fresh = ids.filter((id) => !seen.current!.has(id));
+    fresh.forEach((id) => seen.current!.add(id));
+    if (fresh.length === 1) toast(t('popups.itemUnlocked', { item: t(`items.${fresh[0]}` as never) }), { icon: <ItemArt id={fresh[0]} size={22} /> });
+    else if (fresh.length > 1) toast(t('popups.itemsUnlocked', { n: fresh.length }), { icon: <Coin size={20} /> });
+    // Only when the unlocked set changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
   return null;
 }

@@ -26,6 +26,7 @@ import { listSnapshotInfo, readSnapshot, snapshot, type SnapshotInfo } from '../
 import { lastBackupAt, markBackupDone, saveTextFile } from '../lib/fileExport';
 import { useGame } from '../store/GameProvider';
 import { APP_VERSION } from '../lib/version';
+import { AboutSection } from '../components/AboutSection';
 
 const CHARACTERS: CharacterId[] = ['mia', 'leo', 'sol', 'kai'];
 const THEMES: ThemePref[] = ['system', 'light', 'dark'];
@@ -446,6 +447,10 @@ export function Settings({ section }: { section?: string | null }) {
               </Button>
             </div>
           </Card>
+        </Section>
+
+        <Section title={t('about.title')}>
+          <AboutSection />
         </Section>
 
         <div className="mt-8 flex flex-col items-center gap-2 text-center text-sm text-muted">

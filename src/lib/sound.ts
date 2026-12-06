@@ -27,9 +27,12 @@ export const CHIME_NOTES: Record<string, { notes: number[]; type: OscillatorType
   // V1.2.1: end of a break (gentle, descending) and achievements (short rising fanfare).
   breakEnd: { notes: [783.99, 659.25, 523.25], type: 'triangle', gap: 0.22 },
   achievement: { notes: [523.25, 659.25, 783.99, 1046.5, 1318.5], type: 'sine', gap: 0.09 },
+  // Session start (two soft notes) and café evolution (a longer, warmer arpeggio).
+  start: { notes: [587.33, 880], type: 'triangle', gap: 0.12 },
+  evolution: { notes: [392, 523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98], type: 'triangle', gap: 0.11 },
 };
 
-export type ChimeKind = 'complete' | 'coin' | 'bell' | 'soft' | 'bright' | 'breakEnd' | 'achievement';
+export type ChimeKind = 'complete' | 'coin' | 'bell' | 'soft' | 'bright' | 'breakEnd' | 'achievement' | 'start' | 'evolution';
 
 export function playChime(kind: ChimeKind = 'complete'): void {
   const c = getCtx();

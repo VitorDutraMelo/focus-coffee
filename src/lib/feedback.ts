@@ -4,7 +4,7 @@ import type { ChimeId } from '../domain/timerModes';
 import { lastDeviceStatus, vibrate, type Ringer } from './device';
 import { playChime, type ChimeKind } from './sound';
 
-export type FeedbackEvent = 'focusDone' | 'breakDone' | 'reward' | 'achievement' | 'celebration' | 'test';
+export type FeedbackEvent = 'start' | 'focusDone' | 'breakDone' | 'reward' | 'achievement' | 'celebration' | 'evolution' | 'test';
 
 export interface FeedbackInput {
   event: FeedbackEvent;
@@ -27,20 +27,24 @@ export interface FeedbackPlan {
 }
 
 export const VIBRATION: Record<FeedbackEvent, number[]> = {
+  start: [20],
   focusDone: [120, 80, 120],
   breakDone: [60, 60, 60],
   reward: [40],
   achievement: [30, 50, 30, 50, 60],
   celebration: [30, 50, 60],
+  evolution: [40, 60, 40, 60, 90],
   test: [80],
 };
 
 const SOUND: Record<FeedbackEvent, (chime: ChimeId) => ChimeKind> = {
+  start: () => 'start',
   focusDone: (c) => c,
   breakDone: () => 'breakEnd',
   reward: () => 'coin',
   achievement: () => 'achievement',
   celebration: () => 'achievement',
+  evolution: () => 'evolution',
   test: (c) => c,
 };
 

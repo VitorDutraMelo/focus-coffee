@@ -3,6 +3,7 @@
 // A future iOS app only needs a plugin with the same name and methods.
 import { registerPlugin } from '@capacitor/core';
 import { isNative } from './platform';
+import { isOfficialUrl } from '../update/official';
 
 export type Ringer = 'normal' | 'vibrate' | 'silent' | 'unknown';
 
@@ -21,6 +22,7 @@ interface FocusDevicePlugin {
   vibrate(o: { pattern: number[] }): Promise<void>;
   openNotificationSettings(): Promise<void>;
   openAppSettings(): Promise<void>;
+  openUrl(o: { url: string }): Promise<void>;
 }
 
 const FocusDevice = registerPlugin<FocusDevicePlugin>('FocusDevice');
@@ -87,4 +89,19 @@ export async function openAppSettings(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** Opens an official address (downloads, legal pages, store) outside the app. Anything else is refused. */
+export async function openOfficialUrl(url: string): Promise<boolean> {
+  if (!isOfficialUrl(url)) return false;
+  if (isNative()) {
+    try {
+      await FocusDevice.openUrl({ url });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  window.open(url, '_blank', 'noopener,noreferrer');
+  return true;
 }
