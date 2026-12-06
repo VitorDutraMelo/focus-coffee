@@ -1,7 +1,7 @@
 {
   "name": "focus-coffee",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.2.1",
   "type": "module",
   "description": "Focus Coffee — a cozy gamified productivity PWA. Your time. Your coffee. Your focus.",
   "scripts": {

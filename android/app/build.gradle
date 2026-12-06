@@ -13,9 +13,9 @@ android {
     defaultConfig {
         applicationId "com.focuscoffee.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        // versionCode = major*10000 + minor*100 + patch (1.2.0 → 10200). Bump both for each Play upload.
-        versionCode 10200
-        versionName "1.2.0"
+        // versionCode = major*10000 + minor*100 + patch (1.2.1 → 10201). Bump both for each Play upload.
+        versionCode 10201
+        versionName "1.2.1"
         // AdMob app id: set FC_ADMOB_APP_ID (GitHub variable) for production; Google's sample id otherwise.
         manifestPlaceholders = [admobAppId: (System.getenv("FC_ADMOB_APP_ID") ?: "ca-app-pub-3940256099942544~3347511713")]
         targetSdkVersion rootProject.ext.targetSdkVersion
@@ -35,8 +35,21 @@ android {
     def signingValue = { String envName, String propName -> System.getenv(envName) ?: keystoreProps.getProperty(propName) }
     def storePath = signingValue('FC_KEYSTORE_PATH', 'storeFile')
     def hasReleaseKey = storePath && file(storePath).exists()
+    // Persistent *test* key for the debug APK (V1.2.1): rebuilt in CI from the FC_TEST_KEY_SEED
+    // secret (scripts/ci/derive-test-key.py), so each test APK installs over the previous one.
+    def testStorePath = System.getenv('FC_TEST_KEYSTORE_PATH')
+    def hasTestKey = testStorePath && file(testStorePath).exists()
 
     signingConfigs {
+        if (hasTestKey) {
+            testKey {
+                storeFile file(testStorePath)
+                storeType 'pkcs12'
+                storePassword System.getenv('FC_TEST_KEYSTORE_PASSWORD')
+                keyAlias 'focuscoffee-test'
+                keyPassword System.getenv('FC_TEST_KEYSTORE_PASSWORD')
+            }
+        }
         if (hasReleaseKey) {
             release {
                 storeFile file(storePath)
@@ -51,6 +64,7 @@ android {
         debug {
             applicationIdSuffix ".debug"
             versionNameSuffix "-debug"
+            if (hasTestKey) signingConfig signingConfigs.testKey
         }
         release {
             if (hasReleaseKey) signingConfig signingConfigs.release

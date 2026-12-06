@@ -2,6 +2,26 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [1.2.1] — 2026-12-06 — Notifications & pop-ups
+### Added
+- **Task reminders**: tasks can have a time on their date; the Android app reminds you then (open tasks only, next 30 days, up to 24 at a time).
+- **Quiet hours** (can cross midnight) for non-essential reminders (daily and goal); timer alerts and task times still arrive.
+- **Vibration** setting and distinct sounds for focus end, break end, rewards and achievements. Sounds and vibration follow the phone's silent/vibrate mode and Do Not Disturb (new small native plugin `FocusDevice`; `VIBRATE` is a normal permission, never asked).
+- **Test notification** button; Settings warns when notifications are blocked in Android settings or battery use is restricted, with a button to the system screen.
+- **Pop-up queue**: one pop-up at a time in a fixed order, never on top of a dialog the user opened; toasts one at a time. New pop-ups: break over (now on any screen, with the mascot), level up earned from missions, Premium/pack purchase done; "mission complete" toast; store messages (restored, payment errors) now appear on any screen.
+- **Persistent test signing key** for the test APK, rebuilt in CI from the `FC_TEST_KEY_SEED` secret, so future test APKs install over the previous one without uninstalling (docs/ANDROID.md).
+- docs/NOTIFICATIONS.md: behaviour in every situation (open, background, locked, offline, closed, reboot, force stop, denied permission) and what still needs a real-device test.
+
+### Fixed
+- Notification syncs now run in order and cancel everything the app still has pending, so a cancelled or paused session can never keep an alert and nothing is scheduled twice.
+- The timer alert is scheduled as soon as the app is hidden (page visibility), a little earlier than before.
+- Timer sounds no longer play late when the app is reopened after the system notification already announced the end.
+- A pack bought from the Shop tab now shows its confirmation (before, store messages only appeared on the Premium screen).
+
+### Changed
+- Settings additions are stored inside the existing notification preferences (no schema change, schema stays v4); old saves and backups load with safe defaults.
+- Android versionCode 10201, versionName 1.2.1.
+
 ## [1.2.0] — 2026-12-05 — Monetization Edition
 ### Added
 - **Focus Coffee Premium** (Google Play subscription `premium`, base plans `monthly` £2.99 and `yearly` £24.99 reference prices; the localised Google Play price is always shown when available): no ads, the exclusive Starlight collection (5 items) and +10% coins per completed focus session. New Premium screen, crown entry in the navigation and Home, Premium tab in the shop, manage/restore in Settings.

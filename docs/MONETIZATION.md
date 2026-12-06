@@ -16,7 +16,7 @@ A versão **web** continua gratuita, sem anúncios e sem compras (mostra um avis
 
 ## 1. Produtos no Google Play Console
 
-O app precisa estar publicado em pelo menos uma faixa de teste (interno) com o AAB 1.2.0 para que o Play Console libere a criação de produtos.
+O app precisa estar publicado em pelo menos uma faixa de teste (interno) com o AAB 1.2.0 ou mais recente para que o Play Console libere a criação de produtos.
 
 **Monetizar → Produtos → Assinaturas → Criar assinatura**
 - ID do produto: `premium` (exatamente)

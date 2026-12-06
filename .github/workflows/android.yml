@@ -6,6 +6,10 @@
 #   FC_KEYSTORE_BASE64  base64 of the upload keystore (.jks)
 #   FC_KEYSTORE_PASSWORD, FC_KEY_ALIAS, FC_KEY_PASSWORD
 # Without them the release files are built unsigned. No key ever lives in the repository.
+# Test APK (debug) signing: with the secret FC_TEST_KEY_SEED (32+ random characters) the
+# debug APK is signed with the same test key on every run (scripts/ci/derive-test-key.py),
+# so a new test APK installs over the previous one without uninstalling. Without it the
+# runner's throw-away debug key is used and testers must uninstall between versions.
 # Monetization settings are public identifiers, read from repository *variables*
 # (Settings → Secrets and variables → Actions → Variables); see docs/MONETIZATION.md:
 #   FC_ADMOB_APP_ID             AdMob app id (ca-app-pub-…~…)
@@ -16,7 +20,8 @@
 # Public download: publishing a GitHub Release whose tag is vX.Y.Z (matching APP_VERSION)
 # (GitHub → Releases → Draft a new release → tag v1.2.0 → Publish) builds the app and attaches
 # the test APK to that release, downloadable without login:
-#   https://github.com/VitorDutraMelo/focus-coffee/releases/latest/download/focus-coffee.apk
+#   https://github.com/VitorDutraMelo/focus-coffee/releases/download/vX.Y.Z/focus-coffee-X.Y.Z-debug.apk
+# (releases/latest/download/focus-coffee.apk works only for releases not marked as pre-release)
 name: Android
 
 on:
@@ -30,7 +35,7 @@ permissions:
   contents: read
 
 env:
-  APP_VERSION: 1.2.0
+  APP_VERSION: 1.2.1
   FC_ADMOB_APP_ID: ${{ vars.FC_ADMOB_APP_ID }}
   VITE_ADMOB_REWARDED_ID: ${{ vars.VITE_ADMOB_REWARDED_ID }}
   VITE_API_BASE: ${{ vars.VITE_API_BASE }}
@@ -58,6 +63,28 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Prepare persistent test key (only when FC_TEST_KEY_SEED exists)
+        env:
+          FC_TEST_KEY_SEED: ${{ secrets.FC_TEST_KEY_SEED }}
+        run: |
+          if [ -n "$FC_TEST_KEY_SEED" ]; then
+            python -m pip install --quiet "cryptography>=42"
+            PASS="$(openssl rand -hex 24)"
+            echo "::add-mask::$PASS"
+            FP="$(python scripts/ci/derive-test-key.py "$RUNNER_TEMP/test-key.p12" "$PASS")"
+            echo "FC_TEST_KEYSTORE_PATH=$RUNNER_TEMP/test-key.p12" >> "$GITHUB_ENV"
+            echo "FC_TEST_KEYSTORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
+            echo "FC_TEST_CERT_SHA256=$FP" >> "$GITHUB_ENV"
+            echo "Test APK signed with the persistent test key: $FP" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::FC_TEST_KEY_SEED is not set: the test APK uses a throw-away key and cannot update a previous install (see docs/ANDROID.md)."
+            echo "Test APK signed with a throw-away key (FC_TEST_KEY_SEED not set)." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Prepare upload key (only when secrets exist)
         env:
@@ -93,6 +120,11 @@ jobs:
           "$BT/aapt2" dump xmltree "$DEBUG_APK" --file AndroidManifest.xml | grep -A2 "com.google.android.gms.ads.APPLICATION_ID" | grep -q "ca-app-pub-"
           echo "Billing permission and AdMob app id present."
           echo "== Debug APK signature"; "$BT/apksigner" verify --print-certs "$DEBUG_APK" | head -3
+          if [ -n "$FC_TEST_CERT_SHA256" ]; then
+            WANT="$(echo "$FC_TEST_CERT_SHA256" | tr -d ':' | tr 'A-F' 'a-f')"
+            "$BT/apksigner" verify --print-certs "$DEBUG_APK" | grep -q "SHA-256 digest: $WANT"
+            echo "Debug APK is signed with the persistent test key."
+          fi
           AAB=$OUT/bundle/release/app-release.aab
           echo "== AAB structure"; unzip -l "$AAB" | grep -E "base/manifest/AndroidManifest.xml|base/dex/|BundleConfig.pb"
           unzip -l "$AAB" | grep -q "base/assets/public/index.html"
