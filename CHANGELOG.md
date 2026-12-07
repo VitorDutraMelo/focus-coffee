@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [1.2.2] — 2026-12-07 — Mobile responsiveness
+### Fixed
+- **Horizontal scroll with long names**: single-column grids used `auto` tracks that grew to fit truncated text (the Home screen was 453 px wide on a 320 px phone). All such grids now use `minmax(0,1fr)`.
+- **Content hidden behind the Android navigation bar** (edge-to-edge): the space kept under the content for the bottom nav now adds the system bar inset; side insets in landscape; toasts sit above both.
+- **Dialogs**: the bottom padding was lost (`pb-safe` replaced `p-6`), so buttons touched the edge; dialogs now keep it plus the inset and fit short screens.
+- **Landscape**: compact bottom nav (it took ~25% of the height), compact onboarding and gift scene.
+- Goals calendar header overflowing at 320 px; focus illustration pushing the start button off short screens; Tasks header and cards on small phones.
+- **Dark mode**: task cards were unreadable (contrast 1.03:1); logo cards, chips, priorities, reward coins, focus title and onboarding text now meet contrast.
+- Small text buttons ("See all", sound "Test", Premium legal links) have touch areas of at least 44 px.
+
+### Added
+- **Responsive audit** (`npm run test:responsive`, CI job `responsive`): every screen, 8 dialogs and the keyboard at 10 sizes from 320×568 to 1920×1080 plus 4 landscape sizes, light/dark, pt-BR/en-GB, with screenshots (docs/RESPONSIVE.md).
+- **Layout check inside the Android app** on the emulator (Android 14 Pixel 6 and Android 15 small phone with enforced edge-to-edge): system bars, bottom nav, real keyboard, landscape and dark mode, read from the accessibility tree (WebView debugging stays off).
+
 ## [1.2.1] — 2026-12-06 — Notifications, pop-ups, quality & security
 ### Added
 - **Update check for test APKs**: reads the public releases of `VitorDutraMelo/focus-coffee-downloads` (no credentials), compares versions properly (stable/beta), offers only newer versions from official addresses, shows a pop-up with current/new version and notes ("Update now" / "Later"), never during focus, never forced, never repeated for a version put off with "Later", fails silently offline (docs/UPDATES.md). Google Play / App Store builds only update through the store.

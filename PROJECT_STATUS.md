@@ -1,8 +1,10 @@
-# Project Status — Focus Coffee V1.2.1 (Notifications, pop-ups, quality & security)
+# Project Status — Focus Coffee V1.2.2 (Mobile responsiveness)
 
-_Last updated: 2026-12-06_
+_Last updated: 2026-12-07_
 
 ## Summary
+V1.2.2 fixes the layout on every screen size (320×568 to 1920×1080, landscape, light/dark, pt-BR/en-GB): no horizontal scroll with long names, nothing behind the Android status or navigation bar, dialogs that fit short screens, compact landscape, readable dark-mode tasks, contrast and touch areas. Verified by a Playwright audit of every screen and dialog (46/46) and by a layout check inside the compiled app on Android 14 and 15 emulators; not yet on a real phone. Details: docs/RESPONSIVE.md.
+
 V1.2.1 final: update check for test APKs through the public downloads repository, Settings → About, Premium-ended and update pop-ups, commercial purchase policy (Google Play builds never unlock without server proof), security audit (docs/SECURITY.md), emulator smoke test in CI, proprietary licence and third-party notices, and preparation to make the code repository private (docs/PRIVATE_REPO.md), for Google Play closed testing (docs/PLAY_TESTING.md) and iOS (docs/IOS.md, not ready). What is tested where: docs/TESTING.md.
 
 V1.2.1 audits notifications and pop-ups: task reminders with a time, quiet hours, vibration and distinct sounds that follow silent mode and Do Not Disturb, a test-notification button, ordered notification syncs that never keep alerts of cancelled sessions or schedule twice, a single pop-up queue, and a persistent test signing key for the test APK. Behaviour per situation and what is verified where: docs/NOTIFICATIONS.md.
@@ -22,10 +24,11 @@ V1.1 is implemented. Lint, type check, 139 automated tests and the production we
 | Monetisation (V1.2) — Premium, theme packs, Play Billing plugin, Worker verification, AdMob + UMP | ✅ code and tests · ⏳ Play Console products, service account, AdMob ids (owner) |
 | Notifications & pop-ups (V1.2.1) — task reminders, quiet hours, vibration, test button, pop-up queue, persistent test key | ✅ code and automated tests · ⏳ real-device test (docs/ANDROID.md checklist), `FC_TEST_KEY_SEED` secret (owner) |
 | Quality & security (V1.2.1) — updates, About, purchase policy, audit, emulator CI, licence, downloads repo | ✅ code, tests, browser checks · ⏳ downloads repo public + `DOWNLOADS_PUBLISH_TOKEN` (owner) |
+| Responsiveness (V1.2.2) — every screen and dialog at 14 sizes, safe areas, keyboard, landscape, dark-mode contrast | ✅ browser audit 46/46 · emulator layout check (docs/RESPONSIVE.md) · ⏳ real phone |
 
 ## Needs the owner
 0. **Monetisation setup** (docs/MONETIZATION.md): create the `premium` subscription (base plans `monthly`, `yearly`) and the 4 packs in Play Console; payments profile; service-account JSON as the Cloudflare secret `GOOGLE_SERVICE_ACCOUNT`; AdMob app, 1 rewarded ad unit and GDPR message; GitHub variables `FC_ADMOB_APP_ID`, `VITE_ADMOB_REWARDED_ID`, `VITE_API_BASE`; redo Data safety and declare "Contains ads" (store/DATA_SAFETY.md). Purchases must be tested through a Play testing track with licence testers (the debug APK has another app id, so billing does not work there).
-0a. **Downloads repository**: `VitorDutraMelo/focus-coffee-downloads` exists (created private, with README, images, tester guide and issue templates) — switch it to **Public** and add the `DOWNLOADS_PUBLISH_TOKEN` secret (docs/PRIVATE_REPO.md). Then publish Release v1.2.1.
+0a. **Downloads repository**: `VitorDutraMelo/focus-coffee-downloads` exists (created private, with README, images, tester guide and issue templates) — switch it to **Public** and add the `DOWNLOADS_PUBLISH_TOKEN` secret (docs/PRIVATE_REPO.md). Then publish Release v1.2.2.
 0b. **Test key**: add the `FC_TEST_KEY_SEED` secret (docs/ANDROID.md → *Chave de teste persistente*) so test APKs update without uninstalling.
 1. **Upload key**: create it locally and add the 4 GitHub secrets (docs/ANDROID.md). Until then the release AAB is unsigned.
 2. **Real-device test** of the debug APK, locked screen included (checklist in docs/ANDROID.md). Not done yet — only CI checks ran.
