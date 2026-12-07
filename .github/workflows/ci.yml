@@ -54,7 +54,16 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
+      # Browser download and system packages: retried with a time limit (a stuck download once
+      # held the job for 30 minutes before any test ran).
+      - name: Install Chromium and WebKit
+        timeout-minutes: 20
+        run: |
+          for i in 1 2 3; do
+            timeout 360 npx playwright install --with-deps chromium webkit && exit 0
+            echo "install attempt $i failed or timed out; retrying"; sleep 10
+          done
+          exit 1
       - run: npm run build
       - run: npm run test:responsive
       - if: always()
