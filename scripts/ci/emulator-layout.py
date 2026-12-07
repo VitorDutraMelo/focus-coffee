@@ -112,10 +112,27 @@ class Node:
         return f'"{self.label[:40]}" [{self.l},{self.t}][{self.r},{self.b}]'
 
 
+def dismiss_system_dialogs(xml: str) -> bool:
+    """The emulator (software GPU) sometimes shows "<app> isn't responding" over everything."""
+    if not re.search(r"isn.t responding", xml):
+        return False
+    m = re.search(r'text="Wait"[^>]*bounds="' + RECT + '"', xml)
+    if m:
+        l, t, r, b = (int(v) for v in m.groups())
+        sh(f'input tap {(l + r) // 2} {(t + b) // 2}')
+    else:
+        sh('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS')
+    NOTES.append('a system "isn\'t responding" dialog (not this app) was closed')
+    time.sleep(2)
+    return True
+
+
 def dump() -> list[Node]:
     for _ in range(3):
         sh('uiautomator dump /sdcard/ui.xml')
         xml = adb('exec-out', 'cat', '/sdcard/ui.xml')
+        if dismiss_system_dialogs(xml):
+            continue
         try:
             root = ET.fromstring(xml)
             break
@@ -351,6 +368,20 @@ def type_text(s: str) -> None:
     time.sleep(1)
 
 
+def rotate(r: int) -> bool:
+    """Turns the screen (0 portrait, 1 landscape) and confirms it from the real screen size."""
+    for cmd in (f'settings put system user_rotation {r}', f'cmd window user-rotation lock {r}', f'wm user-rotation lock {r}'):
+        sh('settings put system accelerometer_rotation 0')
+        sh(cmd)
+        for _ in range(6):
+            time.sleep(2)
+            w, h = png_size(screen_png())
+            if (w > h) == (r % 2 == 1):
+                time.sleep(3)  # let the app re-lay out
+                return True
+    return False
+
+
 # ---------------------------------------------------------------- the walk through the app
 
 def main() -> int:
@@ -409,17 +440,16 @@ def main() -> int:
         tap_text(r'^(Close|Fechar)$', 'task editor: close')
 
     # Landscape: the navigation bar may move to a side.
-    sh('settings put system user_rotation 1')
-    time.sleep(6)
-    if tap_text(r'^(Home|In[ií]cio)$', 'landscape home'):
+    if not rotate(1):
+        ISSUES.append('landscape: the screen did not rotate, landscape not checked')
+    elif tap_text(r'^(Home|In[ií]cio)$', 'landscape home'):
         check('20-landscape-home')
         check_bottom('20-landscape-home')
-    if tap_text(r'^(Tasks|Tarefas)$', 'landscape tasks'):
-        check('21-landscape-tasks')
-    if tap_text(r'^(Focus|Foco)$', 'landscape focus'):
-        check('22-landscape-focus')
-    sh('settings put system user_rotation 0')
-    time.sleep(5)
+        if tap_text(r'^(Tasks|Tarefas)$', 'landscape tasks'):
+            check('21-landscape-tasks')
+        if tap_text(r'^(Focus|Foco)$', 'landscape focus'):
+            check('22-landscape-focus')
+    rotate(0)
 
     # Dark system theme (the app follows it by default).
     sh('cmd uimode night yes')

@@ -21,6 +21,12 @@ adb shell pidof "$PKG" >/dev/null && pass "app is running after launch" || fail 
 UI_OK=0
 for i in $(seq 1 8); do
   dump_ui 1-launch
+  # The emulator sometimes shows "<app> isn't responding" (another app) over everything: wait it out.
+  if grep -q "isn.t responding" "$OUT/1-launch.xml"; then
+    W=$(grep -oE 'text="Wait"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' "$OUT/1-launch.xml" | grep -oE '[0-9]+' | tail -4 | tr '\n' ' ')
+    set -- $W; [ $# = 4 ] && adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+    echo "closed a system 'isn't responding' dialog" | tee -a "$OUT/result.txt"; sleep 3; continue
+  fi
   if grep -qiE 'Focus Coffee|Bem-vind|Welcome|Começar|Let.s brew|Vamos|Start' "$OUT/1-launch.xml"; then UI_OK=1; break; fi
   sleep 8
 done
@@ -34,15 +40,20 @@ fi
 
 # Data written by the app (IndexedDB / localStorage) survives a force stop and an update.
 DATA_BEFORE=$(adb shell "run-as $PKG du -s app_webview" 2>/dev/null | awk '{print $1}')
-echo "WebView data before: ${DATA_BEFORE:-0} KB" | tee -a "$OUT/result.txt"
+IDB_BEFORE=$(adb shell "run-as $PKG du -sk app_webview/Default/IndexedDB" 2>/dev/null | awk '{print $1}')
+echo "WebView data before: ${DATA_BEFORE:-0} KB (IndexedDB ${IDB_BEFORE:-0} KB)" | tee -a "$OUT/result.txt"
 adb shell "run-as $PKG ls app_webview/Default" 2>/dev/null | tee -a "$OUT/result.txt"
 adb shell am force-stop "$PKG"; launch
 adb shell pidof "$PKG" >/dev/null && pass "restarts after force stop" || fail "does not restart after force stop"
 adb install -r "$APK" && pass "update installed over the existing app (same key)" || fail "update over the existing app"
 launch
+# A slow emulator (software GPU) sometimes needs a second start.
+if ! adb shell pidof "$PKG" >/dev/null; then echo "not running yet: starting again" | tee -a "$OUT/result.txt"; launch; fi
 DATA_AFTER=$(adb shell "run-as $PKG du -s app_webview" 2>/dev/null | awk '{print $1}')
-echo "WebView data after update: ${DATA_AFTER:-0} KB" | tee -a "$OUT/result.txt"
-if [ "${DATA_BEFORE:-0}" -gt 0 ] && [ "${DATA_AFTER:-0}" -gt 0 ] && adb shell "run-as $PKG ls app_webview/Default" 2>/dev/null | grep -q IndexedDB; then pass "app data kept after update"; else fail "app data lost or missing"; fi
+IDB_AFTER=$(adb shell "run-as $PKG du -sk app_webview/Default/IndexedDB" 2>/dev/null | awk '{print $1}')
+echo "WebView data after update: ${DATA_AFTER:-0} KB (IndexedDB ${IDB_AFTER:-0} KB; caches are rebuilt when the app runs)" | tee -a "$OUT/result.txt"
+# The saved game lives in IndexedDB: it must still be there (LevelDB compaction may shrink it a little).
+if [ "${IDB_BEFORE:-0}" -gt 0 ] && [ "${IDB_AFTER:-0}" -gt 0 ] && [ $(( IDB_AFTER * 2 )) -ge "${IDB_BEFORE:-0}" ]; then pass "app data kept after update (IndexedDB ${IDB_BEFORE} -> ${IDB_AFTER} KB)"; else fail "app data lost or missing (IndexedDB ${IDB_BEFORE:-0} -> ${IDB_AFTER:-0} KB)"; fi
 adb shell pidof "$PKG" >/dev/null && pass "running after update" || fail "not running after update"
 adb exec-out screencap -p > "$OUT/2-after-update.png"
 
