@@ -10,3 +10,4 @@ coverage
 # README media pipeline scratch
 .readme-frames/
 scripts/readme/.banner-*.html
+e2e-output

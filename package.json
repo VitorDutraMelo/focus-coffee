@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:responsive": "playwright test",
     "lint": "eslint .",
     "typecheck": "tsc -b --noEmit",
     "icons": "node scripts/generate-icons.mjs",
@@ -38,6 +39,7 @@
   "devDependencies": {
     "@capacitor/cli": "^9.1.0",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.63.0",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
