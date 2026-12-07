@@ -28,7 +28,8 @@
 # update check reads only that public repository. Without the secret this step is skipped.
 #
 # Emulator smoke test (job "emulator"): runs on manual runs, on published releases and on pushes
-# whose commit message contains [emulator] (it costs ~10 runner minutes).
+# whose commit message contains [emulator]: smoke test plus a layout check inside the app on
+# Android 14 (large phone) and Android 15 (small phone), ~2 x 15 runner minutes.
 #
 # Minutes: documentation-only pushes do not build; a newer push cancels an older running build.
 name: Android
@@ -212,7 +213,14 @@ jobs:
     needs: android
     if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.emulator) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[emulator]'))
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Android 14 on a large phone, and Android 15 (edge-to-edge enforced) on a small one.
+          - { api: 34, profile: pixel_6, name: android14-pixel6 }
+          - { api: 35, profile: Nexus 5, name: android15-small }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -224,18 +232,21 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Smoke test on an Android 14 emulator
+      # Smoke test (install, start, data kept across an update) and the layout check inside the
+      # app (scripts/ci/emulator-layout.py: insets, bottom nav, keyboard, landscape, dark mode).
+      - name: Smoke and layout test (${{ matrix.name }})
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
+          profile: ${{ matrix.profile }}
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: bash scripts/ci/emulator-smoke.sh dist-android/focus-coffee-${{ env.APP_VERSION }}-debug.apk emulator-out
+          script: bash scripts/ci/emulator-run.sh dist-android/focus-coffee-${{ env.APP_VERSION }}-debug.apk emulator-out
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: emulator-smoke-${{ env.APP_VERSION }}
+          name: emulator-${{ matrix.name }}-${{ env.APP_VERSION }}
           path: emulator-out/
           retention-days: 14
