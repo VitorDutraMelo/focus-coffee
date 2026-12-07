@@ -183,7 +183,7 @@ def tap(n: Node) -> None:
 
 def scroll_top() -> None:
     w, h = png_size(screen_png())
-    for _ in range(10):
+    for _ in range(30):
         sh(f'input swipe {w // 2} {int(h * 0.3)} {w // 2} {int(h * 0.85)} 150')
     time.sleep(1.5)
 
@@ -288,9 +288,18 @@ def check_bottom(name: str) -> None:
     """Scrolls to the end: the last content must end above the app's bottom nav."""
     png = screen_png()
     w, h = png_size(png)
-    for _ in range(8):
-        sh(f'input swipe {w // 2} {int(h * 0.7)} {w // 2} {int(h * 0.2)} 250')
-    time.sleep(2)
+    # Scroll until the page stops moving (long screens such as Settings need many swipes).
+    before = ''
+    for _ in range(30):
+        for _ in range(3):
+            sh(f'input swipe {w // 2} {int(h * 0.7)} {w // 2} {int(h * 0.2)} 250')
+        time.sleep(1.5)
+        now = ';'.join(f'{n.label}{n.t}' for n in dump() if n.visible and n.label)
+        if now == before:
+            break
+        before = now
+    else:
+        ISSUES.append(f'{name} (end): the page never reached its end')
     nodes = [n for n in dump() if n.visible and n.label]
     labels = bottom_nav(nodes, h)
     if not labels:
