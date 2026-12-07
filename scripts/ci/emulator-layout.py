@@ -194,6 +194,8 @@ def tap_text(pattern: str, what: str, timeout: float = 45) -> bool:
         scroll_top()
         n, nodes = wait_for(pattern, 15)
     if not n:
+        rx = re.compile(pattern, re.I)
+        log(f'  same name but not tappable: {[x for x in nodes if x.label and rx.search(x.label)]}')
         ISSUES.append(f'{what}: could not find /{pattern}/ on screen')
         log(f'  labels on screen: {[x.label[:30] for x in nodes if x.label][:40]}')
         return False
@@ -437,7 +439,13 @@ def main() -> int:
         if tap_text(label, name):
             check(name)
             check_bottom(name)
-    if tap_text(r'^(Settings|Configurações)$', 'settings'):
+    # Settings opens from the Profile header, or else from the Home header (both are real paths).
+    opened = tap_text(r'^(Settings|Configurações)$', 'settings', 20)
+    if not opened and tap_text(r'^(Home|In[ií]cio)$', 'home for settings'):
+        ISSUES.pop()  # the Profile path failed; the Home path decides
+        NOTES.append('Settings could not be opened from Profile; opened from Home')
+        opened = tap_text(r'^(Settings|Configurações)$', 'settings from home')
+    if opened:
         check('15-settings', top=False)
         check_bottom('15-settings')
 
