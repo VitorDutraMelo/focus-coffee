@@ -40,13 +40,13 @@ jobs:
           if grep -rlE "sourceMappingURL|-----BEGIN [A-Z ]*PRIVATE KEY-----" dist; then exit 1; fi
           echo "Public build is clean."
 
-  # Responsive layout audit (e2e/): every screen and dialog at 10 sizes (320x568 up to 1920x1080),
+  # Responsive layout audit (e2e/), in Chromium and WebKit (Safari / iOS): every screen and dialog at 10 sizes (320x568 up to 1920x1080),
   # landscape, light/dark and pt-BR/en-GB, plus the keyboard on small phones. Fails on horizontal
   # overflow, clipped text, off-screen or covered controls, tiny tap targets, low contrast and
   # dialogs that do not fit. Screenshots are kept as an artifact.
   responsive:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -54,7 +54,7 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run build
       - run: npm run test:responsive
       - if: always()

@@ -3,7 +3,8 @@
 // on-screen keyboard (simulated by shrinking the viewport, as Android's adjustResize does).
 // It fails on: horizontal scrolling, text or controls outside the screen, text cut off, controls
 // covered by other elements or hidden under the bottom navigation, tap targets under 24 px and
-// dialogs that do not fit and cannot scroll. Screenshots go to e2e-output/screens/.
+// dialogs that do not fit and cannot scroll. Runs in Chromium (Android WebView, Chrome) and WebKit
+// (Safari / iOS home-screen app). Screenshots go to e2e-output/screens/<browser>/.
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { auditBottom, auditLayout, type Issue } from './audit';
@@ -22,9 +23,12 @@ const COMBOS: { locale: Locale; theme: ThemePref }[] = [
 ];
 const SHOT_SIZES = new Set(['320x568', '360x800', '390x844', '412x915', '768x1024', '1920x1080', '844x390']);
 const MIN_TARGET = 24;
+const SHOTS = () => `e2e-output/screens/${test.info().project.name}`;
 
 async function seed(page: Page, state: GameState) {
-  await page.goto('./');
+  // Written from a static file of the same origin: a running app could save its own state over it
+  // while unloading (WebKit does this later than Chromium).
+  await page.goto('./favicon.svg');
   await page.evaluate(async (env) => {
     await new Promise<void>((res, rej) => {
       const r = indexedDB.open('focus-coffee', 1);
@@ -44,8 +48,11 @@ async function seed(page: Page, state: GameState) {
 }
 
 async function open(page: Page, hash: string) {
+  const fromApp = new URL(page.url()).pathname === new URL('./', page.url()).pathname;
   await page.goto(`./#/${hash}`);
-  await page.reload();
+  // A hash change inside the running app does not reload it; after seed() the goto is a fresh load
+  // (loading twice would let start-up handling, such as "Premium ended", run on the first load).
+  if (fromApp) await page.reload();
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(700); // entrance animations
 }
@@ -72,7 +79,7 @@ for (const [w, h] of [...VIEWPORTS, ...LANDSCAPE]) {
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(e.message));
       const issues: string[] = [];
-      const dir = SHOT_SIZES.has(size) ? `e2e-output/screens/${size}/${locale}-${theme}` : null;
+      const dir = SHOT_SIZES.has(size) ? `${SHOTS()}/${size}/${locale}-${theme}` : null;
 
       // Onboarding (fresh install).
       await page.goto('./');
@@ -99,7 +106,7 @@ for (const [idx, [w, h]] of [...VIEWPORTS, ...LANDSCAPE].entries()) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, locale, colorScheme: theme === 'dark' ? 'dark' : 'light', hasTouch: w < 1000 });
     const page = await ctx.newPage();
     const issues: string[] = [];
-    const dir = SHOT_SIZES.has(size) ? `e2e-output/screens/${size}/dialogs-${locale}-${theme}` : null;
+    const dir = SHOT_SIZES.has(size) ? `${SHOTS()}/${size}/dialogs-${locale}-${theme}` : null;
     const base = richState(locale, theme);
     const now = Date.now();
     const scenarios: { name: string; state: GameState; route: string; act?: (p: Page) => Promise<void> }[] = [
@@ -161,8 +168,8 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 844], [412, 915]] as [number
     await save.scrollIntoViewIfNeeded();
     const sb = await save.boundingBox();
     if (!sb || sb.y + sb.height > Math.round(h * 0.55) + 1) issues.push(`keyboard ${w}x${h}: last dialog button unreachable`);
-    mkdirSync('e2e-output/screens/keyboard', { recursive: true });
-    await page.screenshot({ path: `e2e-output/screens/keyboard/${w}x${h}.png` });
+    mkdirSync(`${SHOTS()}/keyboard`, { recursive: true });
+    await page.screenshot({ path: `${SHOTS()}/keyboard/${w}x${h}.png` });
     await check(page, `keyboard ${w}x${h}`, null, issues);
     expect(issues, issues.join('\n')).toEqual([]);
     await ctx.close();

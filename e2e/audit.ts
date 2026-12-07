@@ -1,6 +1,6 @@
 // In-page layout audit. Runs inside the browser (page.evaluate), so it must be self-contained.
 export interface Issue {
-  kind: 'h-overflow' | 'offscreen' | 'low-contrast' | 'clipped-text' | 'covered' | 'tiny-target' | 'under-nav' | 'modal-overflow' | 'modal-unreachable';
+  kind: 'h-overflow' | 'offscreen' | 'low-contrast' | 'clipped-text' | 'covered' | 'tiny-target' | 'under-nav' | 'modal-overflow' | 'modal-unreachable' | 'ios-input-zoom';
   what: string;
   detail: string;
 }
@@ -148,6 +148,17 @@ export function auditLayout(opts: { minTarget: number }): Issue[] {
       const insideNav = nav && nav.contains(el);
       if (nav && !insideNav && nav.contains(hit)) continue; // checked separately at the end of the page
       issues.push({ kind: 'covered', what: describe(el), detail: `covered by ${describe(hit)}` });
+    }
+  }
+
+  // 4b. iOS Safari zooms the whole page in when a field with text under 16px gets focus, and it
+  // stays zoomed (cut-off header, sideways scrolling). Phones and tablets only.
+  if (vw < 1024) {
+    for (const el of scope.querySelectorAll('input, textarea, select')) {
+      const type = (el as HTMLInputElement).type;
+      if (!visible(el) || ['checkbox', 'radio', 'range', 'file', 'hidden', 'button', 'submit', 'color'].includes(type)) continue;
+      const fs = parseFloat(getComputedStyle(el).fontSize);
+      if (fs < 16) issues.push({ kind: 'ios-input-zoom', what: describe(el), detail: `font-size ${fs}px < 16px` });
     }
   }
 
