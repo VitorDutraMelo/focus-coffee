@@ -64,7 +64,7 @@ function OnboardingInner(p: InnerProps) {
   };
 
   return (
-    <div className="pt-safe pb-safe flex min-h-dvh flex-col bg-gradient-to-b from-[#3DA2FF] via-[#7FC0FF] to-cream">
+    <div className="pt-safe pb-safe flex min-h-dvh flex-col bg-gradient-to-b from-[#3DA2FF] via-[#7FC0FF] to-cream dark:from-[#0f4a85] dark:via-[#1b5d99]">
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 py-6">
         <div className="mb-4 flex h-10 items-center justify-between">
           {p.step > 0 ? (
@@ -95,18 +95,18 @@ function OnboardingInner(p: InnerProps) {
           >
             {p.step === 0 && (
               <div className="flex flex-1 flex-col items-center justify-center text-center">
-                <AppIcon size={120} className="float drop-shadow-xl" />
-                <div className="mt-6 rounded-[28px] bg-white/95 px-6 py-5 shadow-card">
+                <AppIcon size={120} className="float drop-shadow-xl short:hidden" />
+                <div className="mt-6 rounded-[28px] short:mt-0 bg-white/95 px-6 py-5 shadow-card dark:bg-surface/95">
                   <Wordmark className="text-5xl" />
                   <p className="mt-3 font-display text-lg text-brown">{t('app.slogan')}</p>
                 </div>
                 <p className="mt-6 max-w-sm text-lg text-ink/80">{t('onboarding.intro')}</p>
-                <SleepingCat className="mt-4 w-40" />
+                <SleepingCat className="mt-4 w-40 short:hidden" />
               </div>
             )}
             {p.step === 1 && (
               <Panel title={t('onboarding.languageTitle')}>
-                <div className="grid gap-3">
+                <div className="grid grid-cols-1 gap-3">
                   {LOCALES.map((l) => (
                     <button
                       key={l}
@@ -131,7 +131,7 @@ function OnboardingInner(p: InnerProps) {
             )}
             {p.step === 3 && (
               <Panel title={t('onboarding.characterTitle')}>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3 short:grid-cols-4">
                   {CHARACTERS.map((c) => (
                     <button
                       key={c}
@@ -142,7 +142,7 @@ function OnboardingInner(p: InnerProps) {
                         p.characterId === c ? 'bg-yellow/90 text-onyellow shadow-[var(--shadow-button)]' : 'bg-surface shadow-soft'
                       }`}
                     >
-                      <Barista id={c} className="h-32 w-auto" />
+                      <Barista id={c} className="h-32 w-auto short:h-24" />
                       <span className="mt-1 font-display text-lg font-semibold">{t(`characters.${c}`)}</span>
                     </button>
                   ))}
@@ -157,7 +157,7 @@ function OnboardingInner(p: InnerProps) {
             {p.step === 5 && (
               <div className="flex flex-1 flex-col items-center justify-center text-center">
                 <h1 className="font-display text-3xl font-bold text-white drop-shadow">{t('onboarding.giftTitle')}</h1>
-                <motion.div initial={{ scale: 0.85, rotate: -2 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 200, damping: 12 }} className="mt-6 w-full overflow-hidden rounded-[28px] border-4 border-surface shadow-card">
+                <motion.div initial={{ scale: 0.85, rotate: -2 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 200, damping: 12 }} className="mt-6 w-full overflow-hidden rounded-[28px] border-4 border-surface shadow-card short:mt-3 short:max-w-xs">
                   <CafeScene equipped={STARTER_EQUIPPED} characterId={p.characterId} className="block w-full" title={p.cafeName} />
                 </motion.div>
                 <p className="mt-5 font-display text-2xl font-semibold text-brown">{p.cafeName}</p>

@@ -316,7 +316,7 @@ function UpdatePopup({ popup }: { popup: Of<'update'> | null }) {
         <div>
           <div className="flex items-center gap-4">
             <AppIcon size={64} />
-            <div className="grid gap-1 text-sm">
+            <div className="grid grid-cols-1 gap-1 text-sm">
               <div>
                 {t('update.current')}: <b className="font-display">{APP_VERSION}</b>
               </div>

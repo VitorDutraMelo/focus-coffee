@@ -28,7 +28,7 @@ export function StageCard() {
       <p className="mt-3 font-display text-xl font-bold text-brown">{t(`stages.names.${cur.key}`)}</p>
       <p className="text-sm text-muted">{t(`stages.descs.${cur.key}`)}</p>
       {next ? (
-        <div className="mt-3 grid gap-2 rounded-2xl bg-cream p-3">
+        <div className="mt-3 grid grid-cols-1 gap-2 rounded-2xl bg-cream p-3">
           <p className="font-display font-semibold">{t('stages.next', { stage: t(`stages.names.${next.stage.key}`) })}</p>
           <div className="flex items-center gap-2 text-xs text-muted">
             <span className="w-28 shrink-0 tabular">{t('stages.level', { cur: Math.min(level, next.stage.level), need: next.stage.level })}</span>

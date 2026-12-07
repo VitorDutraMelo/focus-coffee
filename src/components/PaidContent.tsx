@@ -81,7 +81,7 @@ export function PacksList({ onPreview }: { onPreview?: (id: string | null) => vo
     <section>
       <h2 className="font-display text-xl font-semibold">{t('packs.title')}</h2>
       <p className="mb-3 text-sm text-muted">{t('packs.subtitle')}</p>
-      <div className="grid gap-3">
+      <div className="grid grid-cols-1 gap-3">
         {PACKS.map((p) => {
           const owned = ownsPack(state, p.id);
           const price = store.products[p.id]?.price;

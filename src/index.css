@@ -7,6 +7,8 @@
 @import '@fontsource/nunito/latin-800.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Phones held sideways: little height, so chrome (bottom nav) gets compact. */
+@custom-variant short (@media (max-height: 500px));
 
 @theme {
   --color-blue: #1a8cff;
@@ -104,6 +106,18 @@ button:disabled {
 }
 .pl-safe {
   padding-left: env(safe-area-inset-left);
+}
+.pr-safe {
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Room under the content for the fixed bottom nav, including the system
+   navigation bar / gesture area on edge-to-edge Android and iOS. */
+@utility pb-nav {
+  padding-bottom: calc(8rem + env(safe-area-inset-bottom));
+  @media (max-height: 500px) {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar {

@@ -133,7 +133,7 @@ export function Settings({ section }: { section?: string | null }) {
   };
 
   return (
-    <div className="pt-safe pb-32 lg:pb-10">
+    <div className="pt-safe pb-nav lg:pb-10">
       <div className="mx-auto max-w-3xl px-4">
         <header className="flex items-center gap-3 pt-5">
           <button type="button" onClick={() => history.length > 1 ? history.back() : navigate('home')} className="grid size-11 place-items-center rounded-full bg-surface text-blue shadow-soft lg:hidden" aria-label={t('common.back')}>
@@ -167,7 +167,7 @@ export function Settings({ section }: { section?: string | null }) {
         </Section>
 
         <Section title={t('settings.profileSection')}>
-          <Card className="grid gap-4 p-5">
+          <Card className="grid grid-cols-1 gap-4 p-5">
             <Field label={t('settings.name')} value={name} onChange={setName} maxLength={30} />
             <Field label={t('settings.cafeName')} value={cafeName} onChange={setCafeName} maxLength={40} />
             <div>
@@ -216,7 +216,7 @@ export function Settings({ section }: { section?: string | null }) {
             <Row icon={<IconSound />} title={t('settings.sound')} hint={t('settings.soundHint')}>
               <button
                 type="button"
-                className="mr-2 text-sm font-semibold text-blue"
+                className="-my-3 mr-2 px-1 py-3 text-sm font-semibold text-blue"
                 onClick={() => {
                   unlockAudio();
                   feedback('test', { sound: true, vibrate: np.vibrate, chime: state.settings.chime });
@@ -239,7 +239,7 @@ export function Settings({ section }: { section?: string | null }) {
               />
             </Row>
             {state.settings.notifications && (
-              <div className="grid gap-3 p-4 pl-[4.25rem]">
+              <div className="grid grid-cols-1 gap-3 p-4 pl-[4.25rem]">
                 <NotifyStatusHint />
                 <ToggleRow checked={np.session} onChange={(v) => setNotify({ session: v })} label={t('settings.notifySession')} />
                 <ToggleRow checked={np.break} onChange={(v) => setNotify({ break: v })} label={t('settings.notifyBreak')} />
@@ -273,7 +273,7 @@ export function Settings({ section }: { section?: string | null }) {
                   </div>
                   <Toggle checked={np.goal} onChange={(v) => setNotify({ goal: v })} label={t('settings.notifyGoal')} />
                 </div>
-                <div className="grid gap-2">
+                <div className="grid grid-cols-1 gap-2">
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <div className="font-display font-semibold">{t('settings.quietHours')}</div>
@@ -386,7 +386,7 @@ export function Settings({ section }: { section?: string | null }) {
             <p className="rounded-2xl bg-butter p-4 text-sm leading-relaxed text-ink">{t('settings.dataInfo')}</p>
             <p className="text-sm text-muted">{t('settings.backupInfo')}</p>
             <p className="text-sm font-semibold">{lastBackup ? t('settings.lastBackup', { date: formatDate(lastBackup, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) }) : t('settings.neverBackedUp')}</p>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Button variant="blue" onClick={() => void exportBackup()}>
                 <IconDownload size={20} />
                 {t('settings.export')}
@@ -437,7 +437,7 @@ export function Settings({ section }: { section?: string | null }) {
                 {t('settings.snapshotNow')}
               </Button>
             </div>
-            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Button variant="white" onClick={() => act({ type: 'restartOnboarding' })}>
                 <IconRefresh size={20} />
                 {t('settings.replayOnboarding')}
@@ -586,7 +586,7 @@ function NumberField({ label, value, range, onCommit }: { label: string; value: 
     if (v !== value) onCommit(v);
   };
   return (
-    <label className="grid gap-1">
+    <label className="grid grid-cols-1 gap-1">
       <span className="text-xs font-medium leading-tight text-muted">{label}</span>
       <input
         type="number"
@@ -605,7 +605,7 @@ function NumberField({ label, value, range, onCommit }: { label: string; value: 
 
 function Field({ label, value, onChange, maxLength }: { label: string; value: string; onChange: (s: string) => void; maxLength: number }) {
   return (
-    <label className="grid gap-1.5">
+    <label className="grid grid-cols-1 gap-1.5">
       <span className="font-display text-sm font-medium text-muted">{label}</span>
       <input
         value={value}

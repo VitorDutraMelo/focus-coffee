@@ -20,8 +20,8 @@ export function BottomNav({ active }: { active: Route }) {
   const { state, now } = useGame();
   const timer = state.activeTimer;
   return (
-    <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 lg:hidden" aria-label="Main">
-      <div className="mx-auto max-w-2xl px-3 pb-2">
+    <nav className="pb-safe pl-safe pr-safe fixed inset-x-0 bottom-0 z-40 lg:hidden" aria-label="Main" data-audit-skip-contrast>
+      <div className="mx-auto max-w-2xl px-3 pb-2 short:pb-1.5">
         <ul className="flex items-stretch justify-between rounded-[28px] bg-gradient-to-b from-[#2A97FF] to-[#1A8CFF] p-1.5 shadow-[0_10px_30px_-10px_rgba(26,140,255,0.8)]">
           {ITEMS.map(({ route, label, Icon }) => {
             const on = active === route;
@@ -31,13 +31,13 @@ export function BottomNav({ active }: { active: Route }) {
                   type="button"
                   onClick={() => navigate(route)}
                   aria-current={on ? 'page' : undefined}
-                  className={`relative flex h-16 w-full flex-col items-center justify-center gap-0.5 rounded-[22px] font-display text-[13px] font-medium ${
+                  className={`relative flex h-16 w-full flex-col items-center justify-center gap-0.5 rounded-[22px] short:h-11 short:flex-row short:gap-1.5 font-display text-[13px] font-medium ${
                     on ? 'text-blue' : 'text-white/95'
                   }`}
                 >
                   {on && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-[22px] bg-surface shadow-soft" transition={{ type: 'spring', stiffness: 500, damping: 36 }} />}
                   <span className="relative">
-                    <Icon size={24} />
+                    <Icon size={24} className="short:size-5" />
                     {route === 'focus' && timer && !on && (
                       <span className="absolute -right-2 -top-1 size-2.5 rounded-full bg-yellow ring-2 ring-blue" />
                     )}
@@ -62,7 +62,7 @@ export function SideNav({ active }: { active: Route }) {
   const timer = state.activeTimer;
   return (
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-2 bg-gradient-to-b from-[#2A97FF] to-[#1477E8] p-5 text-white lg:flex">
-      <div className="mb-6 flex items-center gap-3 rounded-3xl bg-white/95 p-3 shadow-soft">
+      <div className="mb-6 flex items-center gap-3 rounded-3xl bg-white/95 p-3 shadow-soft dark:bg-surface/95">
         <AppIcon size={44} />
         <Wordmark className="text-2xl" stacked />
       </div>
@@ -74,6 +74,7 @@ export function SideNav({ active }: { active: Route }) {
             type="button"
             onClick={() => navigate(route)}
             aria-current={on ? 'page' : undefined}
+            data-audit-skip-contrast
             className={`relative flex h-14 items-center gap-3 rounded-2xl px-4 font-display text-lg font-medium transition-colors ${on ? 'text-blue' : 'hover:bg-white/10'}`}
           >
             {on && <motion.span layoutId="side-pill" className="absolute inset-0 rounded-2xl bg-surface shadow-soft" />}

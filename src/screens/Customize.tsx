@@ -66,7 +66,7 @@ export function Customize() {
   const coatPalette = Object.fromEntries(Object.entries(COATS).map(([k, v]) => [k, [v.base, v.patchA] as [string, string]]));
 
   return (
-    <div className="pt-safe pb-32 lg:pb-10">
+    <div className="pt-safe pb-nav lg:pb-10">
       <div className="mx-auto max-w-4xl px-4">
         <PageHeader title={t('customize.title')} icon={<PaletteArt size={34} />} onBack={() => navigate('profile')} backLabel={t('common.back')} />
         <div role="tablist" className="mt-4 grid grid-cols-2 gap-1 rounded-full bg-tint/5 p-1">
@@ -78,10 +78,10 @@ export function Customize() {
         </div>
 
         {tab === 'barista' ? (
-          <div className="mt-4 grid gap-4 lg:grid-cols-[260px_1fr]">
+          <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
             <Card className="grid place-items-center bg-gradient-to-b from-cream to-cream-dark p-5 lg:sticky lg:top-5 lg:self-start">
               <Barista id={state.profile.characterId} look={look} className="h-56 w-auto" />
-              <div className="mt-4 grid w-full gap-2">
+              <div className="mt-4 grid grid-cols-1 w-full gap-2">
                 <Button
                   onClick={() => {
                     if (!act({ type: 'setStyle', style: look })) saved();
@@ -100,7 +100,7 @@ export function Customize() {
                 </Button>
               </div>
             </Card>
-            <Card className="grid gap-5 p-5">
+            <Card className="grid grid-cols-1 gap-5 p-5">
               <Group title={t('customize.presets')}>
                 <div className="flex flex-wrap gap-2">
                   {CHARACTERS.map((c) => (
@@ -131,7 +131,7 @@ export function Customize() {
             </Card>
           </div>
         ) : (
-          <div className="mt-4 grid gap-4 lg:grid-cols-[260px_1fr]">
+          <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
             <Card className="grid place-items-center bg-gradient-to-b from-cream to-cream-dark p-5 lg:sticky lg:top-5 lg:self-start">
               <SleepingCat pet={pet} className="w-56" />
               <Button
@@ -143,7 +143,7 @@ export function Customize() {
                 {t('customize.save')}
               </Button>
             </Card>
-            <Card className="grid gap-5 p-5">
+            <Card className="grid grid-cols-1 gap-5 p-5">
               <Group title={t('customize.coat')}>{swatches('coat', coatPalette, pet.coat, (v) => updPet({ coat: v as PetStyle['coat'] }), t('customize.coat'))}</Group>
               <Group title={t('customize.bed')}>{chips('bed', PET_BEDS, pet.bed, (v) => t(`customize.beds.${v}`), (v) => updPet({ bed: v }))}</Group>
               <Group title={t('customize.petAccessory')}>{chips('petAccessory', PET_ACCESSORIES, pet.accessory, (v) => t(`customize.petAccessories.${v}`), (v) => updPet({ accessory: v }))}</Group>

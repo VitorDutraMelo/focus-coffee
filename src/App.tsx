@@ -66,7 +66,7 @@ function Shell() {
   return (
     <div className="flex min-h-dvh">
       <SideNav active={route} />
-      <main className="min-w-0 flex-1">
+      <main className="pl-safe pr-safe min-w-0 flex-1">
         <AnimatePresence mode="wait">
           <motion.div key={route} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
             {route === 'home' && <Home />}
@@ -112,7 +112,7 @@ function StorageBanner() {
   }, []);
   const text = banner ? t(`storage.${banner}`) : null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-28 z-50 flex flex-col items-center gap-2 px-4 lg:bottom-6">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom))] z-50 short:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] flex flex-col items-center gap-2 px-4 lg:bottom-6">
       <AnimatePresence>
         {text && (
           <motion.div

@@ -20,7 +20,7 @@ export function Missions() {
   const daily = list.filter((m) => m.def.period === 'day');
   const weekly = list.filter((m) => m.def.period === 'week');
   return (
-    <div className="pt-safe pb-32 lg:pb-10">
+    <div className="pt-safe pb-nav lg:pb-10">
       <div className="mx-auto max-w-3xl px-4">
         <PageHeader title={t('missions.title')} icon={<MissionArt size={34} />} onBack={() => navigate('home')} backLabel={t('common.back')} />
         <p className="mt-3 text-sm text-muted">{t('missions.fair')}</p>
@@ -42,7 +42,7 @@ function Section({ title, list, now, hint }: { title: string; list: ActiveMissio
         {left && <span className="text-sm text-muted">{t('missions.endsIn', { time: t(`missions.${left.unit}`, { n: left.n }) })}</span>}
       </div>
       {hint && <p className="text-sm text-muted">{hint}</p>}
-      <ul className="mt-3 grid gap-3">
+      <ul className="mt-3 grid grid-cols-1 gap-3">
         {list.map((m) => (
           <MissionRow key={m.key} m={m} />
         ))}

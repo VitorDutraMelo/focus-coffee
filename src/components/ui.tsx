@@ -203,7 +203,7 @@ export function Modal({
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className="pb-safe relative max-h-[92dvh] w-full overflow-y-auto rounded-t-[32px] bg-cream p-6 shadow-card sm:max-w-md sm:rounded-[32px]"
+            className="relative max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-[32px] bg-cream p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-card sm:max-h-[calc(100dvh-3rem)] sm:max-w-md sm:rounded-[32px] sm:pb-6"
             initial={{ y: 60, opacity: 0, scale: 0.98 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 60, opacity: 0 }}

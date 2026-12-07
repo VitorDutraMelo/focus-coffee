@@ -103,7 +103,7 @@ export function Shop() {
   const heading = query.trim() ? t('shop.search') : tab === 'featured' ? (mode === 'inventory' ? t('shop.inventoryTab') : t('shop.featured')) : t(`shop.categories.${tab}`);
 
   return (
-    <div className="pt-safe pb-32 lg:pb-10">
+    <div className="pt-safe pb-nav lg:pb-10">
       <div className="mx-auto max-w-5xl px-4">
         <header className="flex items-center justify-between gap-3 pt-5">
           <h1 className="flex items-center gap-2 font-display text-3xl font-bold">
@@ -165,7 +165,7 @@ export function Shop() {
           </>
         )}
 
-        <div className="mt-3 grid gap-5 lg:grid-cols-[1.25fr_1fr]">
+        <div className="mt-3 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
           <div className="lg:sticky lg:top-5 lg:self-start">
             <div className="relative overflow-hidden rounded-[32px] border-4 border-surface bg-surface shadow-card">
               <CafeScene {...sceneProps(state)} preview={preview} className="block w-full" title={state.profile.cafeName} phase={dayPhaseAt(now)} />
@@ -173,13 +173,13 @@ export function Shop() {
                 <span className="absolute left-3 top-3 rounded-full bg-purple px-3 py-1 font-display text-sm font-semibold text-white shadow-soft">{t('shop.preview')}</span>
               )}
             </div>
-            <div className="mt-4 hidden gap-3 lg:grid">
+            <div className="mt-4 hidden grid-cols-1 gap-3 lg:grid">
               <ProgressCards owned={ownedCount} unlocked={unlockedCount} />
             </div>
           </div>
 
           {mode === 'premium' ? (
-            <div className="grid content-start gap-4">
+            <div className="grid grid-cols-1 content-start gap-4">
               <WebOnlyNote />
               <PremiumItems onPreview={setPreview} />
               <PacksList onPreview={setPreview} />
@@ -190,7 +190,7 @@ export function Shop() {
             <h2 className="mb-3 flex items-center justify-between font-display text-xl font-semibold">
               {heading}
               {tab === 'featured' && mode === 'shop' && !query && (
-                <button type="button" className="text-sm font-medium text-blue" onClick={() => setTab('tables')}>
+                <button type="button" className="-my-3 py-3 pl-3 text-sm font-medium text-blue" onClick={() => setTab('tables')}>
                   {t('shop.seeAll')} →
                 </button>
               )}
@@ -251,7 +251,7 @@ export function Shop() {
                 );
               })}
             </ul>
-            <div className="mt-5 grid gap-3 lg:hidden">
+            <div className="mt-5 grid grid-cols-1 gap-3 lg:hidden">
               <ProgressCards owned={ownedCount} unlocked={unlockedCount} />
             </div>
           </div>

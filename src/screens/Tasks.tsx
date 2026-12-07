@@ -15,12 +15,12 @@ const CATS: TaskCategory[] = ['work', 'study', 'personal'];
 const PRIORITIES: TaskPriority[] = ['low', 'medium', 'high'];
 
 export const CATEGORY_STYLE: Record<TaskCategory, { card: string; chip: string; chipActive: string; text: string }> = {
-  work: { card: 'bg-gradient-to-br from-[#DDEEFF] to-[#C5E1FF]', chip: 'bg-white/80 text-blue', chipActive: 'bg-blue text-white shadow-[0_3px_0_0_#0f6ed1]', text: 'text-blue' },
-  study: { card: 'bg-gradient-to-br from-[#EEE8FF] to-[#DCD1FF]', chip: 'bg-white/80 text-purple', chipActive: 'bg-purple text-white shadow-[0_3px_0_0_#5e40d8]', text: 'text-purple' },
-  personal: { card: 'bg-gradient-to-br from-[#E6F7E2] to-[#CDEEC6]', chip: 'bg-white/80 text-green-dark', chipActive: 'bg-green-dark text-white shadow-[0_3px_0_0_#3e8e41]', text: 'text-green-dark' },
+  work: { card: 'bg-gradient-to-br from-[#DDEEFF] to-[#C5E1FF] dark:from-[#1d3654] dark:to-[#17304f]', chip: 'bg-white/80 dark:bg-white/10 text-blue dark:text-[#8cc4ff]', chipActive: 'bg-blue text-white shadow-[0_3px_0_0_#0f6ed1]', text: 'text-blue' },
+  study: { card: 'bg-gradient-to-br from-[#EEE8FF] to-[#DCD1FF] dark:from-[#352b55] dark:to-[#2b2347]', chip: 'bg-white/80 dark:bg-white/10 text-purple dark:text-[#c3b5ff]', chipActive: 'bg-purple text-white shadow-[0_3px_0_0_#5e40d8]', text: 'text-purple' },
+  personal: { card: 'bg-gradient-to-br from-[#E6F7E2] to-[#CDEEC6] dark:from-[#1f3d29] dark:to-[#193322]', chip: 'bg-white/80 dark:bg-white/10 text-[#3e8e41] dark:text-[#8fd39a]', chipActive: 'bg-green-dark text-white shadow-[0_3px_0_0_#3e8e41]', text: 'text-green-dark' },
 };
 
-const PRIORITY_COLOR: Record<TaskPriority, string> = { low: 'text-green-dark', medium: 'text-yellow-dark', high: 'text-coral' };
+const PRIORITY_COLOR: Record<TaskPriority, string> = { low: 'text-[#3e8e41] dark:text-[#8fd39a]', medium: 'text-[#a8740a] dark:text-yellow', high: 'text-coral dark:text-[#ff9a97]' };
 
 type StatusFilter = 'pending' | 'done' | 'all';
 
@@ -52,16 +52,16 @@ export function Tasks() {
   };
 
   return (
-    <div className="pt-safe pb-32 lg:pb-10">
+    <div className="pt-safe pb-nav lg:pb-10">
       <div className="mx-auto max-w-4xl px-4">
         <header className="flex items-center justify-between gap-3 pt-5">
-          <h1 className="flex items-center gap-2 font-display text-3xl font-bold">
+          <h1 className="flex min-w-0 items-center gap-2 font-display text-[1.625rem] font-bold min-[360px]:text-3xl">
             <span className="grid size-10 place-items-center rounded-xl bg-blue-light text-blue">
               <IconCheck size={24} />
             </span>
             {t('tasks.title')}
           </h1>
-          <Button variant="blue" size="sm" className="h-11 px-5 text-base" onClick={() => setEditing('new')}>
+          <Button variant="blue" size="sm" className="h-11 shrink-0 whitespace-nowrap px-4 text-base min-[360px]:px-5" onClick={() => setEditing('new')}>
             <IconPlus size={20} />
             {t('tasks.add')}
           </Button>
@@ -92,7 +92,7 @@ export function Tasks() {
           ))}
         </div>
 
-        <ul className="mt-5 grid gap-3 md:grid-cols-2">
+        <ul className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
           <AnimatePresence initial={false}>
             {list.map((task) => {
               const style = CATEGORY_STYLE[task.category];
@@ -119,19 +119,19 @@ export function Tasks() {
                     >
                       {task.done && <IconCheck size={18} />}
                     </button>
-                    <div className="min-w-0 flex-1 pr-16">
+                    <div className="min-w-0 flex-1 pr-11 sm:pr-16">
                       <p className={`font-display text-lg font-semibold leading-snug ${task.done ? 'text-muted line-through' : ''}`}>{task.title}</p>
                       <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
                         <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-display font-medium ${style.chip}`}>
                           <CategoryDot category={task.category} size={12} />
                           {t(`tasks.categories.${task.category}`)}
                         </span>
-                        <span className={`inline-flex items-center gap-1 rounded-full bg-white/80 px-2.5 py-1 font-display font-medium ${PRIORITY_COLOR[task.priority]}`}>
+                        <span className={`inline-flex items-center gap-1 rounded-full bg-white/80 dark:bg-white/10 px-2.5 py-1 font-display font-medium ${PRIORITY_COLOR[task.priority]}`}>
                           <IconFlag size={12} />
                           {t(`tasks.priorities.${task.priority}`)}
                         </span>
                         {task.dueDate && (
-                          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-display font-medium ${overdue ? 'bg-coral text-white' : 'bg-white/80 text-muted'}`}>
+                          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-display font-medium ${overdue ? 'bg-coral text-white' : 'bg-white/80 dark:bg-white/10 text-muted'}`}>
                             <IconCalendar size={12} />
                             {overdue ? t('tasks.overdue') : t('tasks.due', { date: task.dueTime ? t('tasks.dueAt', { date: formatDate(task.dueDate), time: task.dueTime }) : formatDate(task.dueDate) })}
                           </span>
@@ -144,7 +144,7 @@ export function Tasks() {
                       </div>
                     </div>
                   </div>
-                  <div className={`pointer-events-none absolute right-3 top-3 ${task.done ? 'opacity-40 grayscale' : ''}`}>
+                  <div className={`pointer-events-none absolute right-3 top-3 w-10 sm:w-[58px] [&_svg]:h-auto [&_svg]:w-full ${task.done ? 'opacity-40 grayscale' : ''}`}>
                     <CategoryArt category={task.category} size={58} />
                   </div>
                   <div className="mt-3 flex items-center justify-end gap-1.5">
@@ -209,7 +209,7 @@ export function Tasks() {
 
 function IconAction({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} title={label} className="grid size-9 place-items-center rounded-full bg-white/80 text-muted transition hover:text-ink">
+    <button type="button" onClick={onClick} aria-label={label} title={label} className="grid size-9 place-items-center rounded-full bg-white/80 dark:bg-white/10 text-muted transition hover:text-ink">
       {children}
     </button>
   );
@@ -241,9 +241,9 @@ function TaskEditor({
           e.preventDefault();
           onSave({ title, category, priority, dueDate: dueDate || null, dueTime: (dueDate && dueTime) || null });
         }}
-        className="grid gap-4"
+        className="grid grid-cols-1 gap-4"
       >
-        <label className="grid gap-1.5">
+        <label className="grid grid-cols-1 gap-1.5">
           <span className="font-display text-sm font-medium text-muted">{t('tasks.titleLabel')}</span>
           <input
             autoFocus
@@ -254,7 +254,7 @@ function TaskEditor({
             className="h-14 rounded-2xl border-2 border-surface bg-surface px-4 font-display text-lg shadow-soft outline-none focus:border-blue"
           />
         </label>
-        <fieldset className="grid gap-1.5">
+        <fieldset className="grid grid-cols-1 gap-1.5">
           <legend className="mb-1.5 font-display text-sm font-medium text-muted">{t('tasks.category')}</legend>
           <div className="flex flex-wrap gap-2">
             {CATS.map((c) => (
@@ -265,7 +265,7 @@ function TaskEditor({
             ))}
           </div>
         </fieldset>
-        <fieldset className="grid gap-1.5">
+        <fieldset className="grid grid-cols-1 gap-1.5">
           <legend className="mb-1.5 font-display text-sm font-medium text-muted">{t('tasks.priority')}</legend>
           <div className="flex flex-wrap gap-2">
             {PRIORITIES.map((p) => (
@@ -276,7 +276,7 @@ function TaskEditor({
             ))}
           </div>
         </fieldset>
-        <label className="grid gap-1.5">
+        <label className="grid grid-cols-1 gap-1.5">
           <span className="font-display text-sm font-medium text-muted">{t('tasks.dueDate')}</span>
           <div className="flex gap-2">
             <input
@@ -301,7 +301,7 @@ function TaskEditor({
           </div>
         </label>
         {dueDate && (
-          <label className="grid gap-1.5">
+          <label className="grid grid-cols-1 gap-1.5">
             <span className="font-display text-sm font-medium text-muted">{t('tasks.dueTime')}</span>
             <div className="flex gap-2">
               <input

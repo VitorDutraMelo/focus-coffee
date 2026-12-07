@@ -81,11 +81,11 @@ export function Goals() {
   const history = [...g.history].filter((h) => h.from !== '0000-01-01').sort((a, b) => b.from.localeCompare(a.from));
 
   return (
-    <div className="pt-safe pb-32 lg:pb-10">
+    <div className="pt-safe pb-nav lg:pb-10">
       <div className="mx-auto max-w-5xl px-4">
         <PageHeader title={t('goals.title')} icon={<TargetArt size={34} />} onBack={() => navigate('home')} backLabel={t('common.back')} />
 
-        <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Card className="flex items-center gap-5 p-5">
             <ProgressRing value={dayPct} size={128} color={dayPct >= 1 ? '#4FA85A' : '#1A8CFF'}>
               <div>
@@ -170,11 +170,11 @@ export function Goals() {
           </Button>
         </Card>
 
-        <div className="mt-4 grid gap-4 lg:grid-cols-[1.3fr_1fr]">
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <Card className="p-5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-2">
               <h2 className="font-display text-lg font-semibold">{t('goals.calendar')}</h2>
-              <div className="flex items-center gap-1">
+              <div className="-mr-2 ml-auto flex items-center gap-1">
                 <button type="button" onClick={() => shiftMonth(-1)} aria-label={t('goals.prevMonth')} className="grid size-10 place-items-center rounded-full hover:bg-tint/5">
                   ‹
                 </button>
@@ -211,7 +211,7 @@ export function Goals() {
             </div>
           </Card>
 
-          <div className="grid content-start gap-4">
+          <div className="grid grid-cols-1 content-start gap-4">
             <Card className="p-5">
               <h2 className="font-display text-lg font-semibold">{t('goals.records')}</h2>
               <dl className="mt-3 grid grid-cols-2 gap-2">
@@ -228,7 +228,7 @@ export function Goals() {
               {history.length === 0 ? (
                 <p className="mt-2 text-sm text-muted">{t('goals.noHistory')}</p>
               ) : (
-                <ul className="mt-2 grid gap-2">
+                <ul className="mt-2 grid grid-cols-1 gap-2">
                   {history.slice(0, 8).map((h) => (
                     <li key={h.from} className="rounded-2xl bg-cream px-3 py-2 text-sm">
                       {t('goals.historyItem', { date: formatDate(keyToTs(h.from)), daily: h.daily, weekly: h.weekly })}

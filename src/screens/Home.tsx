@@ -44,7 +44,7 @@ export function Home() {
   const working = !!timer && timer.kind === 'focus' && timer.pausedAt === null;
 
   return (
-    <div className="pb-32 lg:pb-10">
+    <div className="pb-nav lg:pb-10">
       {/* Blue header area, as in the reference */}
       <div
         className={`pt-safe relative bg-gradient-to-b pb-16 transition-colors duration-700 lg:rounded-b-[40px] ${
@@ -93,7 +93,7 @@ export function Home() {
         </div>
       </div>
 
-      <div className="relative z-10 mx-auto -mt-12 grid max-w-5xl gap-5 px-4 lg:grid-cols-[1.4fr_1fr]">
+      <div className="relative z-10 mx-auto -mt-12 grid max-w-5xl grid-cols-1 gap-5 px-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div>
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="overflow-hidden rounded-[32px] border-4 border-surface bg-surface shadow-card">
             <CafeScene
@@ -156,7 +156,7 @@ export function Home() {
         </div>
 
         {/* Side column (below on phones) */}
-        <div className="grid content-start gap-4">
+        <div className="grid grid-cols-1 content-start gap-4">
           <Card className="p-0">
             <button type="button" onClick={() => navigate('goals')} className="flex w-full items-center gap-4 p-5 text-left">
               <ProgressRing value={todayMinutes / goal.daily} size={92} stroke={10} color={todayMinutes >= goal.daily ? '#4FA85A' : '#1A8CFF'}>
@@ -178,11 +178,11 @@ export function Home() {
           <Card className="p-5">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-lg font-semibold text-muted">{t('missions.title')}</h2>
-              <button type="button" className="text-sm font-medium text-blue" onClick={() => navigate('missions')}>
+              <button type="button" className="-my-3 py-3 pl-3 text-sm font-medium text-blue" onClick={() => navigate('missions')}>
                 {t('shop.seeAll')} →
               </button>
             </div>
-            <ul className="mt-2 grid gap-2">
+            <ul className="mt-2 grid grid-cols-1 gap-2">
               {openMissions.slice(0, 2).map((m) => (
                 <li key={m.key} className="rounded-2xl bg-cream p-3">
                   <div className="flex items-center justify-between gap-2">

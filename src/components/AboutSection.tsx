@@ -100,7 +100,7 @@ export function AboutSection() {
           ))}
         </ul>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Button size="sm" variant="white" onClick={() => void open(legal('privacy'))}>
           {t('about.privacy')}
         </Button>

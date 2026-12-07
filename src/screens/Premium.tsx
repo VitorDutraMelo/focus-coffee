@@ -31,7 +31,7 @@ export function Premium() {
   const date = (ms: number) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(ms);
 
   return (
-    <div className="pt-safe pb-32 lg:pb-10">
+    <div className="pt-safe pb-nav lg:pb-10">
       <div className="mx-auto max-w-3xl px-4">
         <PageHeader title={t('premium.title')} icon={<IconCrown size={28} className="text-yellow-dark" />} onBack={() => (history.length > 1 ? history.back() : navigate('home'))} backLabel={t('common.back')} />
 
@@ -47,7 +47,7 @@ export function Premium() {
               <p className="text-muted">{premium && p.until ? `${t('premium.activeUntil', { date: date(p.until) })} · ${p.autoRenewing ? t('premium.renews') : t('premium.ends')}` : t('premium.subtitle')}</p>
             </div>
           </div>
-          <ul className="mt-4 grid gap-2">
+          <ul className="mt-4 grid grid-cols-1 gap-2">
             {(['benefitNoAds', 'benefitItems', 'benefitBonus', 'benefitSupport'] as const).map((k) => (
               <li key={k} className="flex items-center gap-2">
                 <span className="grid size-6 shrink-0 place-items-center rounded-full bg-green-light text-green-dark">
@@ -107,10 +107,10 @@ export function Premium() {
             </div>
           )}
           <p className="mt-4 flex gap-4 text-sm">
-            <a className="text-blue underline" href="legal/privacy.html">
+            <a className="-my-3 inline-block py-3 text-blue underline" href="legal/privacy.html">
               {t('premium.privacy')}
             </a>
-            <a className="text-blue underline" href="legal/terms.html">
+            <a className="-my-3 inline-block py-3 text-blue underline" href="legal/terms.html">
               {t('premium.terms')}
             </a>
           </p>

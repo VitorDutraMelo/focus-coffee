@@ -53,7 +53,7 @@ export function Stats() {
   ];
 
   return (
-    <div className="pt-safe pb-32 lg:pb-10">
+    <div className="pt-safe pb-nav lg:pb-10">
       <div className="mx-auto max-w-5xl px-4">
         <PageHeader title={t('stats.title')} icon={<IconChart size={30} className="text-blue" />} onBack={() => navigate('profile')} backLabel={t('common.back')} />
         <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4" role="radiogroup" aria-label={t('stats.range')}>
@@ -73,7 +73,7 @@ export function Stats() {
           ))}
         </div>
 
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Card className="p-5">
             <h2 className="font-display text-lg font-semibold">{range === 'month' ? t('stats.last30') : t('stats.last14')}</h2>
             <BarChart
@@ -108,7 +108,7 @@ export function Stats() {
           </Card>
           <Card className="p-5">
             <h2 className="font-display text-lg font-semibold">{t('stats.categories')}</h2>
-            <ul className="mt-3 grid gap-3">
+            <ul className="mt-3 grid grid-cols-1 gap-3">
               {CATS.map((c) => (
                 <li key={c}>
                   <div className="flex items-center justify-between gap-2 text-sm">

@@ -38,7 +38,7 @@ export function Profile({ section }: { section: string | null }) {
   ];
 
   return (
-    <div className="pb-32 lg:pb-10">
+    <div className="pb-nav lg:pb-10">
       <div className="pt-safe bg-gradient-to-b from-[#2A97FF] to-[#7FC0FF] pb-20 lg:rounded-b-[40px]">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 pt-4 text-white">
           <h1 className="flex-1 font-display text-2xl font-semibold">{t('profile.title')}</h1>
@@ -72,14 +72,14 @@ export function Profile({ section }: { section: string | null }) {
           </div>
         </Card>
 
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
           <StageCard />
           <Card className="p-5">
             <Collection className="" />
           </Card>
         </div>
 
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
             {stats.map((s) => (
               <div key={s.label} className="rounded-3xl bg-surface p-4 shadow-soft">
@@ -107,7 +107,7 @@ export function Profile({ section }: { section: string | null }) {
                   <span className="mt-2 font-display font-semibold leading-tight">{t(`achievements.${a.id}.name`)}</span>
                   <span className="mt-1 text-xs leading-snug text-muted">{t(`achievements.${a.id}.desc`)}</span>
                   {at ? (
-                    <span className="mt-2 text-xs font-bold text-green-dark">{t('profile.unlockedOn', { date: formatDate(at) })}</span>
+                    <span className="mt-2 text-xs font-bold text-[#3e8e41] dark:text-green-dark">{t('profile.unlockedOn', { date: formatDate(at) })}</span>
                   ) : (
                     <div className="mt-2 w-full">
                       <ProgressBar value={progress / a.target} color="bg-yellow" />

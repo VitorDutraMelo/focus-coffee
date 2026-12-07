@@ -57,14 +57,14 @@ export function Focus({ taskParam }: { taskParam: string | null }) {
   const history = [...state.sessions].reverse().slice(0, 30);
 
   return (
-    <div className="pb-32 lg:pb-10">
-      <div className="pt-safe relative overflow-hidden bg-gradient-to-b from-[#2A97FF] via-[#8CC6FF] to-[#E7DEFF] pb-6 lg:rounded-b-[40px]">
+    <div className="pb-nav lg:pb-10">
+      <div className="pt-safe relative overflow-hidden bg-gradient-to-b from-[#1A8CFF] via-[#8CC6FF] to-[#E7DEFF] pb-6 lg:rounded-b-[40px]">
         <div className="mx-auto max-w-3xl px-4 pt-3">
           <header className="flex h-12 items-center justify-between text-white">
             <button type="button" onClick={() => navigate('home')} className="grid size-11 place-items-center rounded-full bg-surface text-blue shadow-soft" aria-label={t('common.back')}>
               <IconBack />
             </button>
-            <h1 className="font-display text-2xl font-semibold">{t('focus.title')}</h1>
+            <h1 className="min-w-0 px-2 text-center font-display text-xl font-semibold leading-tight min-[360px]:text-2xl">{t('focus.title')}</h1>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -85,7 +85,7 @@ export function Focus({ taskParam }: { taskParam: string | null }) {
               </button>
             </div>
           </header>
-          <div className="relative mx-auto mt-2 w-full max-w-[280px]">
+          <div className="relative mx-auto mt-2 w-full max-w-[min(280px,36svh)]">
             <Sparkle className="left-2 top-10" />
             <Sparkle className="right-4 top-2" delay={1.2} />
             <CatInCup className="w-full drop-shadow-lg" awake={!timer || paused} />
@@ -164,7 +164,7 @@ export function Focus({ taskParam }: { taskParam: string | null }) {
                 <DurationButton active big={String(minutes)} small={t('common.min')} onClick={() => navigate('settings', { section: 'timer' })} />
               </div>
             )}
-            <div className="mt-3 grid gap-2 rounded-3xl bg-surface p-3 shadow-soft">
+            <div className="mt-3 grid grid-cols-1 gap-2 rounded-3xl bg-surface p-3 shadow-soft">
               <ToggleRow checked={prefs.autoBreak} onChange={(v) => act({ type: 'updateSettings', patch: { timer: { ...prefs, autoBreak: v } } })} label={t('focus.autoBreak')} />
               <ToggleRow checked={prefs.autoFocus} onChange={(v) => act({ type: 'updateSettings', patch: { timer: { ...prefs, autoFocus: v } } })} label={t('focus.autoFocus')} />
               {prefs.autoFocus && <p className="px-1 text-xs text-muted">{t('focus.autoHint')}</p>}
@@ -251,7 +251,7 @@ export function Focus({ taskParam }: { taskParam: string | null }) {
               <p className="mt-2">{t('focus.noHistory')}</p>
             </Card>
           ) : (
-            <ul className="grid gap-2">
+            <ul className="grid grid-cols-1 gap-2">
               {history.map((s) => {
                 const task = s.taskId ? state.tasks.find((x) => x.id === s.taskId) : null;
                 return (
@@ -342,7 +342,7 @@ function DurationButton({ active, onClick, big, small }: { active: boolean; onCl
       }`}
     >
       <span className="text-3xl font-bold leading-none">{big}</span>
-      <span className={`mt-1 max-w-full truncate px-1 text-xs sm:text-sm ${active ? 'text-white/85' : 'text-muted'}`}>{small}</span>
+      <span className={`mt-1 max-w-full truncate px-1 text-xs sm:text-sm ${active ? 'text-white' : 'text-muted'}`}>{small}</span>
     </button>
   );
 }
@@ -385,7 +385,7 @@ export function RewardModal({ open, onBreak }: { open: boolean; onBreak?: (kind:
             </motion.div>
             <h2 className="mt-3 font-display text-3xl font-bold">{t('focus.rewardTitle')}</h2>
             <p className="mt-1 text-muted">{t('focus.rewardText')}</p>
-            <motion.p initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.3 }} className="mt-2 font-display text-4xl font-bold text-yellow-dark">
+            <motion.p initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.3 }} className="mt-2 font-display text-4xl font-bold text-[#b07a08] dark:text-yellow">
               {t('focus.reward', { n: reward.coins })}
             </motion.p>
             <p className="mt-1 font-display font-semibold text-purple">+{reward.xp} XP</p>
