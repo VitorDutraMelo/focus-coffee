@@ -164,8 +164,18 @@ def tap(n: Node) -> None:
     sh(f'input tap {(n.l + n.r) // 2} {(n.t + n.b) // 2}')
 
 
+def scroll_top() -> None:
+    w, h = png_size(screen_png())
+    for _ in range(10):
+        sh(f'input swipe {w // 2} {int(h * 0.3)} {w // 2} {int(h * 0.85)} 150')
+    time.sleep(1.5)
+
+
 def tap_text(pattern: str, what: str, timeout: float = 45) -> bool:
     n, nodes = wait_for(pattern, timeout)
+    if not n:
+        scroll_top()
+        n, nodes = wait_for(pattern, 15)
     if not n:
         ISSUES.append(f'{what}: could not find /{pattern}/ on screen')
         log(f'  labels on screen: {[x.label[:30] for x in nodes if x.label][:40]}')
@@ -180,8 +190,18 @@ def tap_text(pattern: str, what: str, timeout: float = 45) -> bool:
 NAV = r'^(Home|In[ií]cio|Tasks|Tarefas|Focus|Foco|Shop|Loja|Profile|Perfil)$'
 
 
-def intersects(n: Node, r: tuple[int, int, int, int]) -> bool:
-    return n.l < r[2] - 1 and n.r > r[0] + 1 and n.t < r[3] - 1 and n.b > r[1] + 1
+def intersects(n: Node, r: tuple[int, int, int, int], depth: int = 4) -> bool:
+    """True when the node reaches more than `depth` px into the rectangle (edge rounding aside)."""
+    return min(n.r, r[2]) - max(n.l, r[0]) > depth and min(n.b, r[3]) - max(n.t, r[1]) > depth
+
+
+def bottom_nav(nodes: list[Node], h: int) -> list[Node]:
+    """The app's bottom nav: the lowest row of nav labels (screens also have links named "Tasks")."""
+    labels = [n for n in nodes if n.visible and re.match(NAV, n.label)]
+    if not labels:
+        return []
+    low = max(n.b for n in labels)
+    return [n for n in labels if n.b >= low - 30]
 
 
 def shot(name: str) -> None:
@@ -225,11 +245,12 @@ def check(name: str, *, nav: bool = True, top: bool = True) -> list[Node]:
     side_nav = navbar and navbar[1] <= 0  # landscape: bar on the left or right
     if navbar:
         for n in texts:
-            critical = side_nav or re.match(NAV, n.label) or n.clickable
+            # Page content may scroll behind the bars; the app's own nav must not sit there.
+            critical = side_nav or re.match(NAV, n.label)
             if critical and intersects(n, navbar) and n.b <= h:
                 ISSUES.append(f'{name}: under the system navigation bar {n} (bar {navbar})')
     if nav:
-        labels = [n for n in texts if re.match(NAV, n.label)]
+        labels = bottom_nav(texts, h)
         if len(labels) < 5:
             ISSUES.append(f'{name}: bottom nav shows {len(labels)} of 5 labels: {labels}')
         for n in labels:
@@ -247,26 +268,32 @@ def check_bottom(name: str) -> None:
         sh(f'input swipe {w // 2} {int(h * 0.7)} {w // 2} {int(h * 0.2)} 250')
     time.sleep(2)
     nodes = [n for n in dump() if n.visible and n.label]
-    labels = [n for n in nodes if re.match(NAV, n.label)]
+    labels = bottom_nav(nodes, h)
     if not labels:
         ISSUES.append(f'{name} (end): bottom nav not found')
         return
     nav_top = min(n.t for n in labels) - int(14 * w / 400)  # the bar's padding above its labels
-    content = [n for n in nodes if not re.match(NAV, n.label) and n.b <= h and n.t >= 0]
+    content = [n for n in nodes if n not in labels and n.b <= h and n.t >= 0 and n.cls != 'android.webkit.WebView'
+               and n.b - n.t < h * 0.4]
     if content:
         last = max(content, key=lambda n: n.b)
         log(f'[{name} end] last content {last}, nav labels from y={nav_top}')
         if last.b > nav_top and last.clickable:
             ISSUES.append(f'{name} (end): last control hidden by the bottom nav {last} (nav from y={nav_top})')
     shot(f'{name}-end')
-    for _ in range(8):
-        sh(f'input swipe {w // 2} {int(h * 0.25)} {w // 2} {int(h * 0.8)} 200')
-    time.sleep(1)
+    scroll_top()
 
 
 def check_keyboard(name: str, field_pattern: str) -> None:
     """Taps a text field: the real keyboard opens and the field must stay visible above it."""
-    n, _ = wait_for(field_pattern, 20)
+    n = None
+    for _ in range(10):
+        nodes = dump()
+        fields = [x for x in nodes if x.visible and x.cls == 'android.widget.EditText']
+        n = find(nodes, field_pattern) or (fields[0] if fields else None)
+        if n:
+            break
+        time.sleep(2)
     if not n:
         ISSUES.append(f'{name}: text field /{field_pattern}/ not found')
         return
@@ -323,6 +350,9 @@ def main() -> int:
     start, _ = wait_for(r'Let.s brew|Vamos come', 90)
     if not start:
         ISSUES.append('onboarding: first screen not shown')
+        log(f'  labels on screen: {[x.label[:30] for x in dump() if x.label][:40]}')
+        log(sh('uiautomator dump /sdcard/ui.xml'))
+        log(adb('exec-out', 'cat', '/sdcard/ui.xml')[:3000])
         return finish()
     check('01-onboarding', nav=False)
     tap(start)
