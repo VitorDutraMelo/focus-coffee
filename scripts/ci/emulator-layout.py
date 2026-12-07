@@ -200,6 +200,13 @@ def bottom_nav(nodes: list[Node], h: int) -> list[Node]:
     labels = [n for n in nodes if n.visible and re.match(NAV, n.label)]
     if not labels:
         return []
+    # The nav is the landmark labelled "Main" (aria-label); its labels lie inside it.
+    main = [n for n in nodes if n.visible and n.label == 'Main' and n.b > h * 0.5]
+    if main:
+        m = max(main, key=lambda n: n.b)
+        inside = [n for n in labels if n.t >= m.t - 2 and n.b <= m.b + 2]
+        if inside:
+            return inside
     low = max(n.b for n in labels)
     return [n for n in labels if n.b >= low - 30]
 
@@ -273,7 +280,7 @@ def check_bottom(name: str) -> None:
         ISSUES.append(f'{name} (end): bottom nav not found')
         return
     nav_top = min(n.t for n in labels) - int(14 * w / 400)  # the bar's padding above its labels
-    content = [n for n in nodes if n not in labels and n.b <= h and n.t >= 0 and n.cls != 'android.webkit.WebView'
+    content = [n for n in nodes if n not in labels and n.label != 'Main' and n.b <= h and n.t >= 0 and n.cls != 'android.webkit.WebView'
                and n.b - n.t < h * 0.4]
     if content:
         last = max(content, key=lambda n: n.b)
@@ -307,6 +314,13 @@ def check_keyboard(name: str, field_pattern: str) -> None:
     png = screen_png()
     w, h = png_size(png)
     kb = bars(w, h).get('ime')
+    if shown and not kb:
+        # Some versions do not list the keyboard's frame: the WebView shrinks to end above it.
+        time.sleep(1.5)
+        webs = [x for x in dump() if x.cls == 'android.webkit.WebView' and x.visible]
+        if webs and max(x.b for x in webs) < h * 0.8:
+            kb = (0, max(x.b for x in webs), w, h)
+            log(f'[{name}] keyboard frame not listed; WebView now ends at y={kb[1]}')
     if not shown or not kb:
         NOTES.append(f'{name}: keyboard did not report as shown (shown={shown}, ime={kb}); field check skipped')
         shot(name)
