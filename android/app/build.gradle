@@ -13,9 +13,9 @@ android {
     defaultConfig {
         applicationId "com.focuscoffee.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        // versionCode = major*10000 + minor*100 + patch (1.2.1 → 10201). Bump both for each Play upload.
-        versionCode 10201
-        versionName "1.2.1"
+        // versionCode = major*10000 + minor*100 + patch (1.2.2 → 10202). Bump both for each Play upload.
+        versionCode 10202
+        versionName "1.2.2"
         // AdMob app id: set FC_ADMOB_APP_ID (GitHub variable) for production; Google's sample id otherwise.
         manifestPlaceholders = [admobAppId: (System.getenv("FC_ADMOB_APP_ID") ?: "ca-app-pub-3940256099942544~3347511713")]
         targetSdkVersion rootProject.ext.targetSdkVersion
