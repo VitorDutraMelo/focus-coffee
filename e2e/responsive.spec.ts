@@ -62,7 +62,8 @@ async function settle(page: Page) {
   let last = '';
   for (let i = 0; i < 25; i++) {
     const now = await page.evaluate(() => {
-      const els = [...document.querySelectorAll('[role="dialog"], main, h1, button')].slice(0, 80);
+      // Everything that carries text or acts, so content sliding in on its own is waited for too.
+      const els = [...document.querySelectorAll('[role="dialog"], main, h1, h2, p, button, a, input')].slice(0, 150);
       return els.map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}`; }).join(';');
     });
     if (now === last) return;
