@@ -84,6 +84,8 @@ function OnboardingInner(p: InnerProps) {
           <span className="w-10" />
         </div>
 
+        {/* The steps slide in sideways: keep that motion inside the column (no sideways page scroll). */}
+        <div className="flex flex-1 flex-col overflow-x-clip">
         <AnimatePresence mode="wait">
           <motion.div
             key={p.step}
@@ -95,13 +97,13 @@ function OnboardingInner(p: InnerProps) {
           >
             {p.step === 0 && (
               <div className="flex flex-1 flex-col items-center justify-center text-center">
-                <AppIcon size={120} className="float drop-shadow-xl short:hidden" />
-                <div className="mt-6 rounded-[28px] short:mt-0 bg-white/95 px-6 py-5 shadow-card dark:bg-surface/95">
+                <AppIcon size={120} className="float drop-shadow-xl low:size-[84px] short:hidden" />
+                <div className="mt-6 rounded-[28px] low:mt-4 short:mt-0 bg-white/95 px-6 py-5 shadow-card dark:bg-surface/95">
                   <Wordmark className="text-5xl" />
                   <p className="mt-3 font-display text-lg text-brown">{t('app.slogan')}</p>
                 </div>
-                <p className="mt-6 max-w-sm text-lg text-ink/80">{t('onboarding.intro')}</p>
-                <SleepingCat className="mt-4 w-40 short:hidden" />
+                <p className="mt-6 max-w-sm text-lg text-ink/80 low:mt-4">{t('onboarding.intro')}</p>
+                <SleepingCat className="mt-4 w-40 low:hidden" />
               </div>
             )}
             {p.step === 1 && (
@@ -166,6 +168,7 @@ function OnboardingInner(p: InnerProps) {
             )}
           </motion.div>
         </AnimatePresence>
+        </div>
 
         <div className="pt-6">
           {p.step < STEPS ? (
