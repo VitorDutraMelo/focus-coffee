@@ -2,6 +2,14 @@
 
 O que foi corrigido, como é verificado e o que foi efetivamente testado.
 
+## Evidência do iPhone
+
+Capturas de um iPhone real (Safari / app na tela inicial) com a versão 1.2.1 mostraram a interface mais larga que a tela, com cabeçalho, avatar e cards cortados, rolagem lateral e a barra inferior sobre o conteúdo. A mesma falha foi **reproduzida no WebKit** (motor do Safari) com o build 1.2.1: a tela Início ficava com **433 px de largura num iPhone de 390 px**. A causa é estrutural: grades de uma coluna com trilhas `auto` crescem até o texto longo (nome da cafeteria, tarefa) caber. No build 1.2.2 a página tem exatamente a largura da tela, no WebKit e no Chromium. O excesso não foi escondido (`overflow: hidden`) nem a interface foi reduzida.
+
+Antes × depois no WebKit, 390×844 (Início e Perfil, 1.2.1 → 1.2.2): `docs/assets/responsive/webkit-before-after.jpg`.
+
+Outras regras do iOS verificadas: campos de texto com fonte de pelo menos 16 px (o Safari amplia a página ao focar um campo menor e ela fica ampliada); `viewport-fit=cover` com as áreas seguras (`env(safe-area-inset-*)`) no topo, embaixo e nas laterais, necessárias porque o app na tela inicial usa a barra de status translúcida.
+
 ## Problemas encontrados e corrigidos
 
 | Problema | Onde | Causa | Correção |
@@ -21,7 +29,7 @@ O que foi corrigido, como é verificado e o que foi efetivamente testado.
 
 Nada foi resolvido com zoom ou redução global: cada correção atua só onde o problema existia.
 
-## Verificação automática no navegador (Playwright, `npm run test:responsive`)
+## Verificação automática no navegador (Playwright, `npm run test:responsive`) — Chromium e WebKit
 
 `e2e/responsive.spec.ts` grava um estado com **nomes longos** (nome de 30 e cafeteria de 40 caracteres, tarefa com título muito longo, saldo de 98 765) no IndexedDB e abre o build de produção.
 
@@ -33,11 +41,11 @@ Nada foi resolvido com zoom ou redução global: cada correção atua só onde o
 |---|---|---|
 | 320×568, 360×640, 360×800, 375×667, 390×844, 393×873, 412×915, 430×932, 768×1024, 1920×1080 | 568×320, 640×360, 844×390, 915×412 | pt-BR claro e en-GB escuro em todos os tamanhos |
 
-Cada combinação falha se houver: rolagem horizontal; elemento fora da tela; texto cortado (exceto reticências intencionais); controle coberto por outro; área de toque menor que 24 px; contraste abaixo de 3:1 (2,5:1 para texto grande); conteúdo final escondido pela barra inferior; pop-up que não cabe nem rola.
+Tudo roda em **dois motores**: Chromium (WebView do Android, Chrome) e **WebKit** (Safari, app do iPhone na tela inicial). Cada combinação falha se houver: rolagem horizontal; elemento fora da tela; texto cortado (exceto reticências intencionais); controle coberto por outro; área de toque menor que 24 px; contraste abaixo de 3:1 (2,5:1 para texto grande); conteúdo final escondido pela barra inferior; pop-up que não cabe nem rola; campo de texto com fonte menor que 16 px (zoom do iOS).
 
-**Resultado (2026-12-07): 46 de 46 combinações aprovadas**, além de lint, verificação de tipos e os 227 testes unitários. O CI (`ci.yml`, job `responsive`) roda a mesma suíte a cada push e guarda as capturas.
+**Resultado (2026-12-07): 92 de 92 combinações aprovadas** (46 no Chromium + 46 no WebKit), além de lint, verificação de tipos e os 227 testes unitários. O CI (`ci.yml`, job `responsive`) roda a mesma suíte a cada push e guarda as capturas.
 
-Capturas (folhas de contato): `docs/assets/responsive/` — 320×568 pt-BR claro, 390×844 en-GB escuro, pop-ups e teclado em 412×915/320×568, paisagem 844×390, tablet 768×1024 e desktop 1920×1080.
+Capturas (folhas de contato): `docs/assets/responsive/` — WebKit/Safari 390×844 pt-BR claro (`webkit-390x844-pt-light.jpg`), 320×568 pt-BR claro, 390×844 en-GB escuro, pop-ups e teclado em 412×915/320×568, paisagem 844×390, tablet 768×1024 e desktop 1920×1080.
 
 ## Verificação dentro do app Android (emulador)
 
@@ -55,5 +63,5 @@ Falha se houver: conteúdo saindo pela lateral; texto sob a barra de status ou s
 ## O que **não** foi testado
 
 - **Aparelho físico**: nenhum. Emulador não substitui o teste em celular real (gestos de borda, recortes de câmera reais, teclados de fabricantes, fontes do sistema ampliadas). Checklist em docs/ANDROID.md.
-- **iOS**: sem build iOS (docs/IOS.md); as áreas seguras usam `env(safe-area-inset-*)`, que também vale no iOS, mas não foi verificado em iPhone.
+- **iOS**: verificado no WebKit (mesmo motor do Safari), não num iPhone real; o Playwright não simula o recorte da câmera nem a barra de status do iPhone, então os recuos das áreas seguras no iPhone ainda precisam ser conferidos no aparelho. No app já instalado na tela inicial ou no Safari, a nova versão é baixada em segundo plano e o app mostra um aviso de atualização; tocar nele recarrega com a versão nova (os dados ficam no aparelho e são mantidos).
 - Tamanho de fonte do sistema aumentado (acessibilidade do Android) não foi testado.
