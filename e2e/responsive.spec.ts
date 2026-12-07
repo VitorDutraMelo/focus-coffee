@@ -57,7 +57,22 @@ async function open(page: Page, hash: string) {
   await page.waitForTimeout(700); // entrance animations
 }
 
+/** Waits until nothing moves (entrance animations, sheets sliding in): slow machines measured mid-animation. */
+async function settle(page: Page) {
+  let last = '';
+  for (let i = 0; i < 25; i++) {
+    const now = await page.evaluate(() => {
+      const els = [...document.querySelectorAll('[role="dialog"], main, h1, button')].slice(0, 80);
+      return els.map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}`; }).join(';');
+    });
+    if (now === last) return;
+    last = now;
+    await page.waitForTimeout(200);
+  }
+}
+
 async function check(page: Page, where: string, shot: string | null, issues: string[]) {
+  await settle(page);
   const found: Issue[] = await page.evaluate(auditLayout, { minTarget: MIN_TARGET });
   if (shot) {
     mkdirSync(shot.slice(0, shot.lastIndexOf('/')), { recursive: true });
