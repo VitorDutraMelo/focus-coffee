@@ -57,8 +57,27 @@ async function open(page: Page, hash: string) {
   await page.waitForTimeout(700); // entrance animations
 }
 
-/** Waits until nothing moves (entrance animations, sheets sliding in): slow machines measured mid-animation. */
+/**
+ * Waits until nothing moves: entrance animations, steps sliding in, sheets rising. Position
+ * sampling alone is not enough on a slow machine (headless WebKit may paint few frames, so two
+ * samples can match mid-animation), so it also waits for the animation library's inline
+ * transforms to reach their resting value and for every finite animation to finish.
+ */
 async function settle(page: Page) {
+  await page
+    .waitForFunction(
+      () => {
+        const moving = [...document.querySelectorAll<HTMLElement>('[style*="transform"]')].some((e) => {
+          const v = e.style.transform;
+          return v && v !== 'none' && !/^(translateX\(0(px)?\)|translateY\(0(px)?\)|scale\(1\)|\s)+$/.test(v);
+        });
+        const running = document.getAnimations().some((a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity);
+        return !moving && !running;
+      },
+      undefined,
+      { timeout: 8000, polling: 100 },
+    )
+    .catch(() => undefined); // decorative loops (e.g. a floating logo) are not waited for
   let last = '';
   for (let i = 0; i < 25; i++) {
     const now = await page.evaluate(() => {
