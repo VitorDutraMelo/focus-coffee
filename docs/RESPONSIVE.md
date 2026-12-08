@@ -55,10 +55,26 @@ Falha se houver: conteúdo saindo pela lateral; texto sob a barra de status ou s
 
 | Aparelho emulado | Android | Tela | Resultado |
 |---|---|---|---|
-| Pixel 6 | 14 (API 34) | 1080×2400, ~412×915 dp | ver abaixo |
-| Nexus 5 | 15 (API 35, edge-to-edge obrigatório) | 1080×1920, 360×640 dp | ver abaixo |
+| Pixel 6 | 14 (API 34) | 1080×2400, ~412×915 dp | ✅ aprovado (commit d106a5c) |
+| Nexus 5 | 15 (API 35, edge-to-edge obrigatório) | 1080×1920, 360×640 dp | ✅ aprovado (commit d106a5c) |
 
-<!-- emulator-results -->
+Resultado final (2026-12-08, commit `d106a5c`), nos dois aparelhos: instalação, abertura, reinício, atualização por cima **mantendo o IndexedDB** (52 → 60 KB), sem crash; onboarding completo com o teclado real (campo e botão visíveis acima do teclado), as 5 abas, Configurações, editor de tarefa com teclado, paisagem (tela girada confirmada pelo tamanho real) e modo escuro do sistema — sem conteúdo saindo pela lateral, sem texto sob as barras do sistema, barra inferior inteira e acima da barra de navegação, fim de cada tela acima da barra inferior. 26 capturas por aparelho no log do job; seleção em `docs/assets/responsive/emulator-*.jpg`.
+
+Problemas reais encontrados pelo emulador e corrigidos no app: no Android 15 em tela pequena (360×592 úteis) o botão principal da tela de boas-vindas ficava abaixo da dobra (agora a tela se compacta em alturas até 700 px); a 320 px o cartão do logotipo era mais largo que a coluna (logotipo menor abaixo de 360 px).
+
+### Os 6 checks do commit final (`d106a5c`)
+
+| Check | Resultado |
+|---|---|
+| Android — build (APK de teste 1.2.2, versionCode 10202) | ✅ |
+| Android 14 — emulador (smoke + layout) | ✅ |
+| Android 15 — emulador (smoke + layout) | ✅ |
+| CI — check (lint, tipos, 227 testes, build, auditoria de dependências) | ✅ |
+| CI — responsive (92 casos: Chromium + WebKit) | ✅ |
+| Cloudflare Workers Builds (deploy) | ✅ |
+
+Falhas que apareceram no caminho e suas causas: medições do WebKit no meio de animações no runner lento (a auditoria agora espera as animações chegarem ao repouso); instalação do navegador travada no runner (tempo-limite e novas tentativas); diálogo "Pixel Launcher isn't responding" do emulador (fechado automaticamente e registrado); rolagem insuficiente em telas longas, rotação não confirmada e botão sem limites na árvore de acessibilidade (scripts do emulador corrigidos).
+
 
 ## O que **não** foi testado
 
